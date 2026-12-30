@@ -1,0 +1,143 @@
+# OpenDomus
+
+**100 Temperatursensoren, ein gemeinsamer Bus, drei Adern.** Dafür entwickeln wir OpenDomus, ein offenes Busprotokoll für Sensoren und Aktoren in Haus und Garten.
+
+Stell dir vor, du möchtest in jedem Raum, an den Heizungsrohren und im Gewächshaus die Temperatur messen. Mit OpenDomus verlegst du eine gemeinsame Leitung und zweigst dort ab, wo du einen Sensor brauchst. So sparst du dir 100 einzelne Kabelwege zur Zentrale. Über denselben Bus kannst du auch ganze Reihen von Bewässerungsventilen schalten.
+
+**OpenDomus ist ein rein privates Projekt und komplett Open Source.** Jeder darf OpenDomus unter der [MIT-Lizenz](ausgangsbasis/opendomus-od-bus/LICENSE) frei verwenden, verändern und weitergeben, auch für kommerzielle Projekte.
+
+**Der PC kann den gesamten Bus steuern.** Mit dem mitgelieferten Terminal testest du vom ersten Bus-Scan bis zum letzten Stellbefehl alles am PC. Der Arduino-Sketch, die Testsuite und der vollständige C-Quellcode des Terminals sind dabei.
+
+[Erster Test am PC](#erster-test-am-pc) · [Eigene Sensoren und Aktoren](docus/opendomus_arduino_sensoren_aktoren.md) · [Schaltpläne](#schaltpläne-und-platine) · [Protokoll V0.2](docus/der_opendomus_bus_einleitung_motivation.md) · [MIT-Lizenz](ausgangsbasis/opendomus-od-bus/LICENSE)
+
+![Beispiel für einen OD-Bus mit PC und Busadapter, Raumtemperatur, Kellerfeuchte, Bodenfeuchte, Ventil und Füllstandsmessung in der Zisterne](docus/img/od-bus-haus-garten.svg)
+
+*Ein Master am PC, fünf Knoten und ein gemeinsamer OD-Bus (gelb). Die Zahlen sind die Knotenadressen.*
+
+## Wie lassen sich 100 Sensoren verdrahten?
+
+Ein dreiadriges Kabel führt **Daten, Masse und Versorgung** gemeinsam zu den Knoten. Du kannst es als **Linie** von Sensor zu Sensor führen, im **Stern** auf mehrere Räume verteilen oder als **Baum** über mehrere Etagen verzweigen. Alle drei Formen lassen sich kombinieren.
+
+![Beispiel für einen verzweigten OD-Bus mit einem Master und fünf Ästen zu je 20 Temperatursensoren mit den Adressen 1 bis 100](docus/img/od-bus-100-sensoren.svg)
+
+*Fünf Äste mit je 20 Sensoren. Die grünen Punkte sind die Knoten, rechts stehen ihre Kurzadressen. Die gelben Linien zeigen den Verlauf des dreiadrigen Kabels.*
+
+**Wie weit reicht der Bus?** Wir streben einen Radius von etwa **50–100 m** vom Master bis zum entferntesten Knoten an. Für V0.2 nennt die [Hardware-Spezifikation](docus/opendomus_hardware_spezifikation_physical_layer.md) als Richtwert **50–100 m Gesamtlänge**. Bei 10 m Hauptleitung und fünf Ästen zu je 12 m kommen zum Beispiel 70 m Kabel zusammen. Ob 100 Knoten bei vollem Radius zuverlässig arbeiten, hängt von Kabel, Bustreiber und Versorgung ab und muss noch praktisch erprobt werden.
+
+**Wie schaltest du viele Ventile auf einmal?** Du kannst in deinem Arduino-Sketch zum Beispiel `?X,CLOSE` als gemeinsamen Schließbefehl festlegen. Alle dafür programmierten Ventilknoten reagieren auf dieselbe Nachricht und bleiben am Bus still. Über die jeweilige Adresse kannst du jedes Ventil auch einzeln steuern. Plane die Stromversorgung der Antriebe für das gleichzeitige Schalten ein. Die [Servo-Demo](docus/opendomus_aktoren_kommando_x.md) verarbeitet nur Einzelbefehle.
+
+## Passt OpenDomus zu deinem Projekt?
+
+Ich habe OpenDomus für mein eigenes Zuhause entwickelt. Ich wollte einen Sensor im Keller genauso einfach abfragen wie einen im Garten, ohne an jeder Messstelle Funk einzurichten. Von [SDI-12](https://www.sdi-12.org/) habe ich die Idee übernommen, viele Geräte über eine Leitung mit menschenlesbaren Kommandos anzusprechen. OpenDomus hat ein eigenes Protokoll und eine eigene elektrische Schnittstelle.
+
+**Der OD-Bus passt zu dir, wenn du Kabel verlegen kannst und deine Geräte selbst programmieren möchtest.** Du legst im Sketch fest, was deine Sensoren messen und welche Befehle deine Aktoren verstehen. Das Protokoll ist frei verfügbar. Für eigene OpenDomus-Knoten brauchst du keine Zertifizierung durch das Projekt.
+
+| Einsatzort | Beispiele |
+| --- | --- |
+| Heizung | Vorlauf, Rücklauf und Raumtemperatur messen oder einen Servo am Ventil ansteuern |
+| Keller und Dachboden | Temperatur und Luftfeuchte messen, einen Feuchtekontakt oder Schwimmerschalter abfragen |
+| Garten | Bodenfeuchte messen, Ventile stellen und über ein Relais eine Pumpe schalten |
+| Zisterne | Mit einem Distanzsensor den Füllstand bestimmen |
+
+Mit V0.2 kannst du direkt am Windows-PC loslegen. Für später planen wir ein einziges Gateway, das den gesamten Bus über LoRa, Mobilfunk oder WLAN (Wi-Fi) anbindet.
+
+## So arbeiten die Knoten zusammen
+
+Der Master kann mit einem kurzen Kommando alle 100 Sensoren gleichzeitig messen lassen. Die Ergebnisse fragt er anschließend einzeln ab. Hier siehst du den Ablauf für zwei Knoten.
+
+![Der Master startet beide Messungen mit ?S. Nach der Messzeit liest er mit 1D0 die Temperatur von Knoten 1 und mit 2D0 die Luftfeuchte von Knoten 2.](docus/img/od-bus-messablauf.svg)
+
+Mit `?S` starten beide Sensoren gleichzeitig. Braucht jeder 900 ms, wartet der Master nur einmal 900 ms. Danach liest er mit `1D0` die Temperatur (21,4 °C) und mit `2D0` die relative Luftfeuchte (47,2 %) aus. Hinzu kommt die Zeit für die Übertragung. Die Grafik zeigt die Terminaleingaben und die Antworten ohne Prüffeld.
+
+**Wie erkennt der Knoten Übertragungsfehler?** Der Bus startet mit 9.600 Baud und 8N1. Das Terminal ergänzt automatisch die Weckfolge und die gewählte BLAKE2s-Prüfsumme. Der XIAO verlangt ab Werk mindestens drei Prüfbytes für Messungen und zwölf für Aktorbefehle und Einstellungen. Einen Befehl mit falscher Prüfsumme führt er nicht aus.
+
+Die Prüfsumme hilft gegen Übertragungsfehler. Sie authentifiziert den Absender nicht und verhindert keine Wiederholungen aufgezeichneter Befehle. Betreibe den Bus in einer vertrauenswürdigen Umgebung.
+
+## Erster Test am PC
+
+[![OpenDomus-Platinen und ein bestückter XIAO SAMD21 auf dem Steckbrett neben zwei Servos](docus/img/xamd21_test.jpg)](docus/img/xamd21_test.jpg)
+
+*Vom unbestückten Board zum Testknoten. Den ersten Versuch kannst du ohne angeschlossene Sensoren oder Servos machen.*
+
+**Das [Windows-Terminal](code/terminal/od_term_de.md) übernimmt die komplette Rolle des Busmasters.** Du kannst alle Kommandos des Testknotens am PC ausprobieren, Adressen vergeben, Einstellungen ändern, Messreihen starten und eigene Aktorbefehle senden. Das Terminal zeigt dir das Echo deiner Anfrage und die Antwort des Knotens. Fehlerhafte Prüfsummen markiert es direkt in der Ausgabe.
+
+Verbinde den XIAO SAMD21 auf der [OD-Bus-Platine](kicad/od_xiao_samd21/README.md) über einen OD-Bus-Adapter mit dem PC. Der Adapter braucht eine [passende Treiberstufe](docus/opendomus_hardware_spezifikation_physical_layer.md) und muss das eigene Sendesignal zurücklesen. Lade den [Testsketch](code/arduino/xiao_samd21_test/README.md#bauen-und-hochladen) über den separaten USB-Anschluss des XIAO hoch.
+
+**1. Terminal starten.** Öffne PowerShell im Projektverzeichnis. Die `8` steht für den Busadapter an COM8, die `12` für zwölf Prüfbytes. Passe die Portnummer an deinen PC an.
+
+```powershell
+.\code\terminal\od_term.exe 8 12
+```
+
+**2. Knoten finden.** Drücke **Tab** für den Bus-Scan. **F2** zeigt die gefundenen Gerätekennungen. Verwende für die ersten Schritte einen einzelnen Knoten mit der Werksadresse `0`. Bei mehreren neuen Knoten kannst du über die [Gerätekennung eine eigene Kurzadresse vergeben](docus/opendomus_user_einstellungen_kommando_u.md#4-beispiele-für-das-windows-terminal).
+
+**3. Messen und schalten.** Gib die Befehle links einzeln am Prompt `od>` ein und bestätige mit Enter. Die Beispiele zeigen die Antworten ohne Prüffeld.
+
+| Eingabe | Was der Testknoten macht |
+| --- | --- |
+| `0I` | Meldet sich mit `>0I0,XIAO-SAMD21-ODB,V0.1`. Die Versionsnummer hier gehört zur Firmware. |
+| `0M` | Kündigt mit `>0W,8,900` acht Werte an und liefert nach etwa 900 ms automatisch acht Zufallswerte. |
+| `0D0` | Gibt dieselben acht Werte noch einmal aus. |
+| `0X,3,63` | Setzt den simulierten Servo auf Kanal 3 auf 63 Prozent und bestätigt mit `>0X,3,63`. |
+| `0X3` | Liest den gespeicherten Sollwert zurück. |
+
+**4. USB-Protokoll ansehen.** Öffne den seriellen Monitor am XIAO (hier COM5, 115.200 Baud, DTR aktiv). Sende nach dem Reset einmal `v`. Wiederhole `0X,3,63` auf COM8 und beobachte COM5.
+
+```text
+[7866 ms] WAKE D7 (simulated)
+[7906 ms] RX $0X,3,63@XHOp5MKEZ96vgCB3
+[7907 ms] Servo 3 (simulated) set to 63%
+[7970 ms] SLEEP (simulated)
+```
+
+Für eine stabile USB-Verbindung simuliert der Sketch den Schlaf. Der Servo-Sollwert liegt im RAM. Es läuft kein PWM-Treiber. Mit `h` erhältst du die USB-Hilfe.
+
+## Vom Testwert zum eigenen Sensor
+
+Der **Seeed Studio XIAO SAMD21** ist klein, preiswert und mit Arduino einfach zu programmieren. Der stromsparende 32-Bit-Controller eignet sich für Knoten, die nur gelegentlich messen. Im [Dauerbetrieb](code/arduino/xiao_samd21_test/README.md#automatischer-tiefschlaf) schläft er zwischen den Anfragen und wacht über die Datenleitung wieder auf.
+
+| [![Oberseite der Platine mit Bustreiber und dreipoliger Klemme](kicad/od_xiao_samd21/ansichten/top.png)](kicad/od_xiao_samd21/ansichten/top.png) | [![Unterseite der Platine mit XIAO SAMD21 und USB-C-Buchse](kicad/od_xiao_samd21/ansichten/bottom.png)](kicad/od_xiao_samd21/ansichten/bottom.png) |
+| :---: | :---: |
+| **Oberseite** · Bustreiber und Anschluss | **Unterseite** · XIAO SAMD21 |
+
+Für eigene Anwendungen kannst du die Buslogik unverändert übernehmen.
+
+- **Messen.** In [UserSensors.h](code/arduino/xiao_samd21_test/UserSensors.h) legst du fest, welche Werte ein Programm liefert und wie lange es braucht. Beispiele für einen Dallas DS18B20 über OneWire, einen Analogeingang, einen Schalter und einen Impulszähler sind enthalten.
+- **Schalten.** In [UserX.h](code/arduino/xiao_samd21_test/UserX.h) bestimmst du die Bedeutung deiner `X`-Befehle. Als ersten echten Ausgang kannst du die eingebaute LED verwenden. Für Relais, Ventile und Servos brauchst du eine zum Aktor passende Ansteuerung und Versorgung.
+
+[![KiCad-Ansicht des XIAO-Knotens mit Stiftleisten für das Steckbrett](kicad/od_xiao_samd21/ansichten/Steckbrett.png)](kicad/od_xiao_samd21/ansichten/Steckbrett.png)
+
+**Du kannst auch einen anderen Mikrocontroller verwenden.** Das Protokoll ist für moderne 32-Bit-Mikrocontroller ausgelegt. Im SAMD21-Sketch sind vor allem UART, Gerätekennung, nichtflüchtiger Speicher und Schlafsteuerung hardwarespezifisch.
+
+[Schritt für Schritt zum eigenen Sensor oder Aktor](docus/opendomus_arduino_sensoren_aktoren.md)
+
+## Schaltpläne und Platine
+
+| [![Schaltplan des OD-Bus-Knotens mit XIAO SAMD21, Revision 1.4](docus/img/xiao_samd21_schaltplan_rev1_4.jpg)](kicad/od_xiao_samd21/ansichten/Schaltplan.pdf) | [![Entwurf für einen OD-Bus-Master mit nRF54L15 und schaltbarer Busversorgung](kicad/sonstige/flexiblepower_odb_master.jpeg)](kicad/sonstige/flexiblepower_odb_master.jpeg) |
+| :---: | :---: |
+| [**XIAO-Knoten Rev. 1.4 · PDF**](kicad/od_xiao_samd21/ansichten/Schaltplan.pdf) | [**Master mit nRF54L15 · Entwurf**](kicad/sonstige/flexiblepower_odb_master.jpeg) |
+
+**PC-UART statt nRF54L15.** Für den [Test am PC](#erster-test-am-pc) kannst du im rechten Schaltplan den nRF54L15 durch eine PC-UART ersetzen, zum Beispiel über einen USB-UART-Adapter. Die UART übernimmt das Senden und Empfangen an `MCU_TX` und `MCU_RX`. Die OD-Bus-Treiberstufe bleibt erhalten. Achte auf die im Entwurf vorgesehenen 2,5-V-Logikpegel, eine gemeinsame Masse und die separate Freigabe der Busversorgung über `MCU_EN`.
+
+In den [KiCad-Projektdateien](kicad/od_xiao_samd21/README.md) findest du Schaltplan, Platine und Hinweise zur Montage. Am gesamten Bus gibt es genau einen zentralen Pull-down. Beachte beim Aufbau die [Hinweise zu Versorgung und Steckbrücken](kicad/od_xiao_samd21/README.md#anschließen-und-testen).
+
+## Werkzeuge und Dokumentation
+
+**Der komplette PC-Master liegt als leicht nachvollziehbarer C-Quellcode bei.** In [od_term.c](code/terminal/od_term.c) kannst du vom Tastendruck bis zur Antwort verfolgen, wie der Master mit einem Knoten spricht. Dazu gehören die [Prüfsummenberechnung](code/blake2s.h), die [Version des Protokolls](code/opendomus_version.h) und die [Offline-Tests in C](code/terminal/test_od_term.c). Die [Bauanleitung](code/terminal/od_term_de.md#übersetzen-und-testen) zeigt, wie du das Terminal selbst übersetzt und testest.
+
+| Aufgabe | Werkzeuge und Anleitungen |
+| --- | --- |
+| Kommandos senden | [Windows-Terminal und Bedienung](code/terminal/od_term_de.md) · [C-Quellcode](code/terminal/od_term.c) |
+| Änderungen testen | [Terminaltests ohne Hardware](code/terminal/od_term_de.md#übersetzen-und-testen) · [Bustests mit Python und XIAO](code/arduino/xiao_samd21_test/README.md#ausprobieren) · [Testskript](code/arduino/xiao_samd21_test/test_bus.py) |
+| Prüfsummen nachrechnen | [BLAKE2s-Testkonsole](code/tests/blake2s_c_console_docu.md) |
+| Eigene Hardware entwickeln | [Elektrik](docus/opendomus_hardware_spezifikation_physical_layer.md) · [Frames, Timing und Fehler](docus/opendomus_protokollspezifikation_layer_2_framing_timing.md) |
+| Geräte einrichten | [Bus-Scan](docus/opendomus_busscan_arbitrierung.md) · [Identifikation](docus/opendomus_identifikation_kommando_i.md) · [Einstellungen](docus/opendomus_user_einstellungen_kommando_u.md) |
+| Kommandos nachschlagen | [Messen und Auslesen](docus/opendomus_mess_kommandos_mrsd.md) · [Aktoren steuern](docus/opendomus_aktoren_kommando_x.md) |
+
+## Wie es weitergeht
+
+Neben dem Gateway planen wir ein Kommando für höhere Baudraten wie 38.400 Baud und einen optionalen Binärblockmodus für schnelle, energiesparende Übertragungen. Diese Erweiterungen sind [für spätere Versionen vorgesehen](docus/der_opendomus_bus_einleitung_motivation.md#ausblick-auf-höhere-baudraten-und-binärblöcke).
+
+**Mach mit.** Protokoll, Quellcode, Tests und Platinenentwurf sind offen. Wir freuen uns über neue Sensortreiber, Portierungen und Bilder deiner Projekte. Gerade bei langen Leitungen helfen anderen auch deine Erfahrungen mit Kabeltyp, Länge, Teilnehmerzahl und Baudrate.
+
+[MIT-Lizenz](ausgangsbasis/opendomus-od-bus/LICENSE) · OpenDomus V0.2 · 30.12.2026

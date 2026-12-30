@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="312" viewBox="0 0 1200 312" role="img" aria-labelledby="title description">
+  <title id="title">100 Temperatursensoren an einem OD-Bus</title>
+  <desc id="description">Vom Master führt ein dreiadriges Kabel zu fünf Abzweigen. Jeder Ast verbindet zwanzig Sensoren. Rechts stehen die Kurzadressen der Sensoren für jeden Ast.</desc>
+  <defs>
+    <g id="sensor" fill="#08786f">
+      <circle r="11.5" stroke="#f4f9f8" stroke-width="3"/>
+      <circle r="3" fill="#cefff0"/>
+    </g>
+    <g id="five">
+      <use xlink:href="#sensor"/>
+      <use xlink:href="#sensor" x="40"/>
+      <use xlink:href="#sensor" x="80"/>
+      <use xlink:href="#sensor" x="120"/>
+      <use xlink:href="#sensor" x="160"/>
+    </g>
+    <g id="branch">
+      <path d="M220 0H1030" stroke="#efac22" stroke-width="7"/>
+      <circle cx="220" r="8" fill="#fabc31" stroke="#8d5508" stroke-width="2.5"/>
+      <use xlink:href="#five" x="270"/>
+      <use xlink:href="#five" x="470"/>
+      <use xlink:href="#five" x="670"/>
+      <use xlink:href="#five" x="870"/>
+    </g>
+  </defs>
+  <rect width="1200" height="312" rx="20" fill="#f4f9f8"/>
+  <rect x="1060" y="21" width="120" height="270" rx="14" fill="#dcefeb"/>
+  <path d="M170 156H220M220 48V264" fill="none" stroke="#efac22" stroke-width="7"/>
+  <use xlink:href="#branch" y="48"/>
+  <use xlink:href="#branch" y="102"/>
+  <use xlink:href="#branch" y="156"/>
+  <use xlink:href="#branch" y="210"/>
+  <use xlink:href="#branch" y="264"/>
+  <rect x="26" y="98" width="144" height="116" rx="16" fill="#12394b"/>
+  <rect x="64" y="116" width="68" height="41" rx="5" fill="#a2ead7"/>
+  <path d="M75 132l8 6-8 6m14 0h12" stroke="#12394b" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <g font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="bold" text-anchor="middle" fill="#12394b">
+    <text x="98" y="194" fill="white">Master</text>
+    <text x="1120" y="57">1–20</text>
+    <text x="1120" y="111">21–40</text>
+    <text x="1120" y="165">41–60</text>
+    <text x="1120" y="219">61–80</text>
+    <text x="1120" y="273">81–100</text>
+  </g>
+</svg>

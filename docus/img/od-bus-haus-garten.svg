@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="480" viewBox="0 0 1200 480" role="img" aria-labelledby="title description">
+  <title id="title">Ein OpenDomus-Bus für Haus und Garten</title>
+  <desc id="description">Ein PC mit Busadapter verbindet fünf Knoten. Sie messen die Raumtemperatur, die Kellerfeuchte, die Bodenfeuchte und den Füllstand einer Zisterne oder steuern ein Ventil.</desc>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#d5efef"/><stop offset="1" stop-color="#f8f6df"/>
+    </linearGradient>
+    <pattern id="soil" width="81" height="43" patternUnits="userSpaceOnUse">
+      <path d="M12 12h6m29 19h4m21-26h2" stroke="#48737a" stroke-width="2.5" stroke-linecap="round"/>
+    </pattern>
+    <clipPath id="frame"><rect width="1200" height="480" rx="20"/></clipPath>
+    <g id="sprout" stroke="#175b4d" stroke-width="3.5" stroke-linejoin="round">
+      <path d="M0 0v-22q-5-23-30-23 4 25 30 23" fill="#58a865"/>
+      <path d="M0-12q4-22 28-23-3 23-28 23" fill="#a8d75c"/>
+    </g>
+    <g id="leaf" fill="#287c67"><path d="M0 0q1-12 15-12Q14-1 0 0"/></g>
+    <g id="drop"><path d="M0-27Q-20-2-20 8a20 20 0 0 0 40 0Q20-2 0-27Z" fill="#57c3e8" stroke="#1b617b" stroke-width="3"/><path d="M-11 5q-2 10 8 13" fill="none" stroke="#defbff" stroke-width="4" stroke-linecap="round"/></g>
+    <path id="bus" d="M251 230V332H1074V377M251 332v71M464 332v-89M705 332v-92M943 332v-98"/>
+    <g id="node"><circle r="21" fill="#ffc352" stroke="#153d48" stroke-width="4"/></g>
+    <style>
+      text {font-family:"Segoe UI",Arial,sans-serif;font-weight:650;font-size:23px;fill:#113d48;text-anchor:middle}
+      .light {fill:#f4faf5}
+      .num {font-family:Arial,sans-serif;font-size:23px;font-weight:bold}
+      .dot {fill:#ffca58;stroke:#183d46;stroke-width:3}
+    </style>
+  </defs>
+  <g clip-path="url(#frame)" stroke-linejoin="round" stroke-linecap="round">
+    <path fill="url(#sky)" d="M0 0h1200v304H0z"/>
+    <circle cx="1018" cy="72" r="44" fill="#ffce6d"/>
+    <path d="M567 100q0-24 26-21 17-44 53-10 21-6 28 10 29-4 29 21Z M816 62q0-14 17-14 14-31 38-7 29-4 33 21Z" fill="#fffdf3"/>
+    <path d="M0 205Q171 92 339 209T810 195Q940 119 1200 176V309H0Z" fill="#bcdfcf"/>
+    <path d="M0 265Q207 174 396 248T808 244Q1050 179 1200 220V309H0Z" fill="#87c7a6"/>
+    <path d="M0 289Q100 252 350 280T780 275Q1040 239 1200 265V308H0Z" fill="#56ad82"/>
+    <path fill="#28505a" d="M0 304h1200v176H0z"/>
+    <path fill="url(#soil)" opacity=".8" d="M0 304h1200v176H0z"/>
+    <path stroke="#206459" stroke-width="8" d="M0 302H1200"/>
+    <g fill="#429977">
+      <circle cx="1116" cy="123" r="64"/><circle cx="1164" cy="170" r="65"/><circle cx="1087" cy="174" r="55"/>
+      <path fill="#317f66" d="M1034 178q88 18 153-71 37 2 44 66-3 72-78 62l-58-6q-52 0-61-51"/>
+      <path d="M1120 296V119m0 69-49-33m49 56 48-40" fill="none" stroke="#265356" stroke-width="13"/>
+      <use xlink:href="#leaf" x="1071" y="126"/><use xlink:href="#leaf" x="1137" y="103"/>
+      <g fill="#fb9567"><circle cx="1073" cy="183" r="8"/><circle cx="1105" cy="96" r="8"/><circle cx="1158" cy="135" r="8"/><circle cx="1176" cy="197" r="8"/></g>
+    </g>
+    <path d="M72 120H517V451H72Z" fill="#173f4c" stroke="#113b46" stroke-width="8"/>
+    <path d="M72 304V120l220-87 225 87v184Z" stroke="#164753" stroke-width="8" fill="#fffaf0"/>
+    <path d="M75 127H514L293 39Z" fill="#f3ddbd"/>
+    <path d="M294 40V127M178 127l116-86 115 86M76 128H518M305 128v176" fill="none" stroke="#b48b6a" stroke-width="7"/>
+    <path d="M431 80V34h34v67" fill="#db7150" stroke="#8a493b" stroke-width="5"/>
+    <path d="M39 132 293 28l257 104" stroke="#153d48" stroke-width="24" fill="none"/>
+    <path d="M39 128 293 24l257 104" stroke="#e47551" stroke-width="15" fill="none"/>
+    <path d="M73 302h443" stroke="#ae8466" stroke-width="10"/>
+    <text x="188" y="163">Raumtemperatur</text>
+    <text x="411" y="163">PC + Busadapter</text>
+    <g stroke="#225265" stroke-width="4">
+      <path d="M98 183h79v56H98Z" fill="#b9e0ea"/>
+      <path d="m101 229 30-28 17 15 13-7 14 14v14h-74" stroke="none" fill="#72b69a"/>
+      <path d="M138 184v55m-39-29h77M92 240h91"/>
+      <rect x="101" y="256" width="76" height="30" rx="6" fill="#ffe2c0"/>
+      <path d="M115 263v16m15-16v16m15-16v16m15-16v16"/>
+      <path d="M197 226v-31a7 7 0 0 1 14 0v31a13 13 0 1 1-14 0" fill="#fff"/>
+      <path d="M204 238v-29" stroke="#e7714f" stroke-width="6"/><circle cx="204" cy="237" r="7" stroke="none" fill="#e7714f"/>
+      <rect x="336" y="194" width="90" height="58" rx="5" fill="#164152"/>
+      <path d="m353 211 9 8-9 8m16 0h21" stroke="#93e7cb" fill="none" stroke-width="5"/>
+      <path d="M326 252h110l-9 9h-92Z" fill="#77aaa8"/>
+      <path d="M427 227h24" stroke="#355e69"/>
+      <rect x="448" y="211" width="32" height="43" rx="5" fill="#268475"/>
+      <circle cx="464" cy="223" r="4" fill="#c7ed80" stroke="none"/>
+    </g>
+    <path d="M322 271h171m-157 0v24m147-24v24" stroke="#795945" stroke-width="7" fill="none"/>
+    <path d="M692 242v45m25-45v45" stroke="#226174" stroke-width="5"/>
+    <text x="702" y="157">Bodenfeuchte</text>
+    <text x="942" y="157">Ventil</text>
+    <path d="M590 268h229v32H590Z" fill="#ce8050" stroke="#764930" stroke-width="4"/>
+    <path d="M593 284h223" stroke="#995932" stroke-width="3"/>
+    <use xlink:href="#sprout" transform="translate(630 266) scale(1.05)"/>
+    <use xlink:href="#sprout" transform="translate(775 266) scale(1.18)"/>
+    <path d="M810 248h71v-56h27v103" fill="none" stroke="#25536b" stroke-width="14"/>
+    <path d="M810 248h71v-56h27v103" fill="none" stroke="#89c8db" stroke-width="6"/>
+    <path d="M810 247v13" stroke="#25536b" stroke-width="8"/>
+    <path d="M859 240h44m-22-17v35" fill="none" stroke="#225264" stroke-width="6"/>
+    <rect x="862" y="225" width="38" height="30" rx="5" stroke="#214958" stroke-width="4" fill="#ed8654"/>
+    <path d="M900 227h24" stroke="#214958" stroke-width="4" fill="none"/>
+    <path d="M1041 350H1150q20 0 20 20v68q0 17-19 17H997q-17 0-17-17v-70q0-18 17-18Z" fill="#143a4c" stroke="#92bfcd" stroke-width="5"/>
+    <path d="M984 417q21-11 44 0t45 0 45 0 48 0v18q0 16-14 16H999q-15 0-15-16Z" fill="#5cbbdc"/>
+    <path d="M1074 393v18" stroke="#c7f5ff" stroke-width="3" stroke-dasharray="3 5"/>
+    <text x="799" y="411" class="light">Füllstand der Zisterne</text>
+    <path d="M935 403h28" stroke="#8cb7c0" stroke-width="3"/>
+    <text x="406" y="368" style="fill:#ffca58;font-size:21px;letter-spacing:2px">OD-BUS</text>
+    <use xlink:href="#drop" transform="translate(124 402) scale(.8)"/>
+    <text x="380" y="411" class="light">Kellerfeuchte</text>
+    <path d="M151 403h90" stroke="#89b1bb" stroke-dasharray="5 6" stroke-width="3"/>
+    <use xlink:href="#bus" stroke="#173c47" stroke-width="12" fill="none"/>
+    <use xlink:href="#bus" stroke="#ffc352" stroke-width="6" fill="none"/>
+    <circle class="dot" cx="251" cy="332" r="8"/><circle class="dot" cx="464" cy="332" r="8"/><circle class="dot" cx="705" cy="332" r="8"/><circle class="dot" cx="943" cy="332" r="8"/>
+    <g transform="translate(251 230)"><use xlink:href="#node"/><text class="num" y="8">1</text></g>
+    <g transform="translate(251 403)"><use xlink:href="#node"/><text class="num" y="8">2</text></g>
+    <g transform="translate(705 226)"><use xlink:href="#node"/><text class="num" y="8">3</text></g>
+    <g transform="translate(943 227)"><use xlink:href="#node"/><text class="num" y="8">4</text></g>
+    <g transform="translate(1074 377)"><use xlink:href="#node"/><text class="num" y="8">5</text></g>
+  </g>
+</svg>

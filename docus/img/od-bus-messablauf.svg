@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="294" viewBox="0 0 1040 294" role="img" aria-labelledby="title description">
+  <title id="title">Zwei Knoten messen gleichzeitig</title>
+  <desc id="description">Der Master sendet ?S an alle. Nach der gemeinsamen Messzeit fragt er mit 1D0 zuerst Knoten 1 und mit 2D0 anschließend Knoten 2 ab.</desc>
+  <defs>
+    <style>
+      text {font:600 21px 'Segoe UI',Arial,sans-serif;fill:#143e48;text-anchor:middle}
+      .left {text-anchor:start}
+      .cmd {font:700 23px Consolas,monospace}
+      .data {font:700 21px Consolas,monospace;fill:#126154}
+      .hint {font-size:18px;font-weight:500}
+    </style>
+    <marker id="tip" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0 0 6 3 0 6Z" fill="#204b5c"/></marker>
+    <marker id="back" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0 0 6 3 0 6Z" fill="#147669"/></marker>
+  </defs>
+  <rect width="1040" height="294" rx="18" fill="#f1f7f6"/>
+  <rect x="310" y="95" width="206" height="171" rx="14" fill="#cfebe1"/>
+  <text x="152" y="43" class="left">Start</text>
+  <text x="416" y="43">Parallel messen</text>
+  <text x="769" y="43">Einzeln auslesen</text>
+  <g stroke="#c2d7d6" stroke-width="2">
+    <path d="M151 78H1004M151 156H1004M151 238H1004" stroke-dasharray="6 6"/>
+    <path d="M133 27V267"/>
+  </g>
+  <text x="32" y="85" class="left">Master</text>
+  <text x="32" y="163" class="left">Knoten 1</text>
+  <text x="32" y="245" class="left">Knoten 2</text>
+  <g stroke="#204b5c" stroke-width="3" fill="none" marker-end="url(#tip)">
+    <path d="M216 78H265V156H292"/><path d="M265 156V238H292"/>
+    <path d="M587 79V149"/><path d="M802 79V231"/>
+  </g>
+  <g fill="#ffc352" stroke="#204b5c" stroke-width="2.5">
+    <rect x="164" y="59" width="70" height="38" rx="8"/>
+    <rect x="548" y="59" width="78" height="38" rx="8"/>
+    <rect x="763" y="59" width="78" height="38" rx="8"/>
+  </g>
+  <text x="199" y="86" class="cmd">?S</text><text x="587" y="86" class="cmd">1D0</text><text x="802" y="86" class="cmd">2D0</text>
+  <text x="413" y="128" class="hint">Temperatur</text>
+  <text x="413" y="212" class="hint">Luftfeuchte</text>
+  <path d="M335 156H492M335 238H492" stroke="#2b977d" stroke-width="12" stroke-linecap="round"/>
+  <g stroke="#147669" stroke-width="3" fill="none" marker-end="url(#back)">
+    <path d="M594 156H670V87"/><path d="M809 238H900V87"/>
+  </g>
+  <text x="650" y="188" class="data">&gt;1D0,21.4</text>
+  <text x="874" y="270" class="data">&gt;2D0,47.2</text>
+</svg>

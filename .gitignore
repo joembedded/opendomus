@@ -1,0 +1,22 @@
+# Keep the license linked from the project documentation.
+/ausgangsbasis/*
+!/ausgangsbasis/opendomus-od-bus/
+/ausgangsbasis/opendomus-od-bus/*
+!/ausgangsbasis/opendomus-od-bus/LICENSE
+
+# Ignore generated Python files and local environments, not source scripts.
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.venv/
+
+/kicad/od_radar_sama121/
+jlcpcb*
+/kicad/od_xiao_samd21/od_xiao_samd21-backups/
+/kicad/od_xiao_samd21/export_jlcpcb.ps1
+/kicad/od_xiao_samd21/fp-lib-table
+/kicad/od_xiao_samd21/LCSC-Auswahl.md
+/kicad/od_xiao_samd21/od_xiao_samd21.kicad_sch_old
+/kicad/od_xiao_samd21/sym-lib-table
+/AGENTS.md
