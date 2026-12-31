@@ -2,7 +2,7 @@
 
 **OpenDomus V0.2 · 30.12.2026** · © 2026 [OpenDomus.de](https://OpenDomus.de) · [MIT-Lizenz](../ausgangsbasis/opendomus-od-bus/LICENSE)
 
-[Einführung](der_opendomus_bus_einleitung_motivation.md) · [Layer-2-Spezifikation](opendomus_protokollspezifikation_layer_2_framing_timing.md) · [Referenzschaltung und Berechnungen](../ausgangsbasis/opendomus-od-bus/docs/hardware_reference.md) · [XIAO-Platine Rev. 1.4](../kicad/od_xiao_samd21/README.md)
+[Einführung](der_opendomus_bus_einleitung_motivation.md) · [Layer-2-Spezifikation](opendomus_protokollspezifikation_layer_2_framing_timing.md) · [XIAO-Platine Rev. 1.4](../kicad/od_xiao_samd21/README.md)
 
 **9.600 Baud bei 8N1 sind der reguläre Startwert.** Die Angaben zu den Bustreibern und erreichbaren Leitungslängen sind bewusst vorsichtig gewählt. Bei langen Leitungen kann die Busspannung nach dem Abschalten des Senders so langsam fallen, dass der Empfänger beim nächsten Bit noch keinen sicheren LOW-Pegel erkennt. Kabeltyp, Verzweigungen, Teilnehmerzahl und Pull-down beeinflussen diesen Verlauf.
 
@@ -78,7 +78,7 @@ Die Kabelkapazität beeinflusst, **wann** die Spannung eine Schwelle erreicht. N
 
 Ein Projekt kann die Bänder an Kabel, Last, Temperaturbereich und Baudrate anpassen. Dazu hält es den höchsten sicheren LOW-Pegel, den niedrigsten sicheren HIGH-Pegel und die zulässige obere Signalspannung fest. Alle Sender und Empfänger am selben Bus müssen diese Vereinbarung einhalten. Die Zuordnung zu den UART-Bits bleibt gleich.
 
-Beispielsweise nennt die [diskrete Referenzschaltung](../ausgangsbasis/opendomus-od-bus/docs/hardware_reference.md) eine Schaltschwelle von 2,66 V bei −40 °C. Damit erkennt diese Variante 2,5 V bei Kälte nicht sicher. Für diesen Einsatz kommen eine angepasste Empfangsstufe oder ein höherer vereinbarter Mindestpegel für HIGH mit ausreichender Reserve infrage.
+Beispielsweise nennt die diskrete Referenzschaltung eine Schaltschwelle von 2,66 V bei −40 °C. Damit erkennt diese Variante 2,5 V bei Kälte nicht sicher. Für diesen Einsatz kommen eine angepasste Empfangsstufe oder ein höherer vereinbarter Mindestpegel für HIGH mit ausreichender Reserve infrage.
 
 ## 4. Versorgung und Treibervarianten
 
@@ -92,9 +92,9 @@ Die folgenden Entwürfe zeigen mögliche Umsetzungen. Bauteile, Widerstandswerte
 
 | Variante | Funktionsweise | Worauf es ankommt |
 | --- | --- | --- |
-| [Master mit Lastschalter und Operationsverstärker](../ausgangsbasis/gemini_kicad/sonstige/flexiblepower_odb_master.jpeg) | Der nRF54L15 schaltet über `MCU_EN` die Versorgung der Knoten per eFuse. Der Operationsverstärker erzeugt aus `MCU_TX` das invertierte Sendesignal. Diode und 470 Ω koppeln es an ODB. | Der Entwurf sieht 4–16 V auf der Versorgungsader vor. Die Gegenkopplung bestimmt den angestrebten Ausgangspegel. Bei niedriger Versorgung und hoher Last den tatsächlich erreichbaren HIGH-Pegel prüfen. |
+| Master mit Lastschalter und Operationsverstärker | Der nRF54L15 schaltet über `MCU_EN` die Versorgung der Knoten per eFuse. Der Operationsverstärker erzeugt aus `MCU_TX` das invertierte Sendesignal. Diode und 470 Ω koppeln es an ODB. | Der Entwurf sieht 4–16 V auf der Versorgungsader vor. Die Gegenkopplung bestimmt den angestrebten Ausgangspegel. Bei niedriger Versorgung und hoher Last den tatsächlich erreichbaren HIGH-Pegel prüfen. |
 | [XIAO-Sensorknoten Rev. 1.4](../kicad/od_xiao_samd21/README.md#anschließen-und-testen) | Der UART steuert über BSS138 und BC857C eine diskrete Sendestufe. Bei externer Versorgung in Standardbestückung speist der lokale 5-V-Regler U2 die Stufe über D3. Der BC847C invertiert das Empfangssignal. | Bei 4 V Eingang liefert der Linearregler weniger als 5 V. Spannungsabfälle an Regler, Diode, Serienwiderstand und Kabel berücksichtigen. |
-| [Diskrete Sendestufe aus der Busversorgung](../ausgangsbasis/opendomus-od-bus/docs/hardware_reference.md) | Der Mikrocontroller steuert die Transistorstufe direkt an. Der erreichbare HIGH-Pegel hängt von Versorgung und Buslast ab. | Bei höherer Versorgung kann eine zusätzliche Begrenzung erforderlich sein. Den Stromverbrauch während der HIGH-Phasen berücksichtigen. |
+| Diskrete Sendestufe aus der Busversorgung | Der Mikrocontroller steuert die Transistorstufe direkt an. Der erreichbare HIGH-Pegel hängt von Versorgung und Buslast ab. | Bei höherer Versorgung kann eine zusätzliche Begrenzung erforderlich sein. Den Stromverbrauch während der HIGH-Phasen berücksichtigen. |
 
 **Anschluss der XIAO-Platine.** Bei Standardbestückung mit U2 bleibt JP1 offen. JP1 darf nur bei unbestücktem U2 und geregelter externer 5-V-Versorgung geschlossen werden. JP2 schaltet R7 (2,2 kΩ) als zentralen Pull-down zu. Als Teilnehmer bleibt JP2 offen. Für Belegung und Messpunkte gilt die [Platinenanleitung](../kicad/od_xiao_samd21/README.md).
 
@@ -126,7 +126,7 @@ Die Empfangseingänge liegen parallel. Die diskrete Referenz sieht möglichst ho
 
 Ein einziger Widerstand `R_PD` entlädt die Leitung, wenn alle Sender sie freigeben. Ein kleinerer Widerstand beschleunigt die fallende Flanke, belastet aber den aktiven Sender stärker.
 
-Die [Hardware-Referenz](../ausgangsbasis/opendomus-od-bus/docs/hardware_reference.md) rechnet mit 6 V Treiberversorgung, etwa 100 pF/m Kabelkapazität und 470 Ω Sendewiderstand für eigene Knoten. Daraus ergeben sich die folgenden Richtwerte für die maximale Baudrate. Die Tabelle beschreibt die elektrische Auslegung der Referenzschaltung. Sie enthält weder gemessene Reichweiten der XIAO-Platine noch eine Liste der in V0.2 per Kommando wählbaren Baudraten.
+Die Hardware-Referenz rechnet mit 6 V Treiberversorgung, etwa 100 pF/m Kabelkapazität und 470 Ω Sendewiderstand für eigene Knoten. Daraus ergeben sich die folgenden Richtwerte für die maximale Baudrate. Die Tabelle beschreibt die elektrische Auslegung der Referenzschaltung. Sie enthält weder gemessene Reichweiten der XIAO-Platine noch eine Liste der in V0.2 per Kommando wählbaren Baudraten.
 
 | `R_PD` | 10 m | 50 m | 100 m |
 | --- | ---: | ---: | ---: |
@@ -137,9 +137,9 @@ Für 50 m bei 9.600 Baud ist 4,7 kΩ der Ausgangswert. Bei 100 m und gleicher Ba
 
 ## 6. Simulation und Prüfung am Aufbau
 
-Die [HTML-Simulation](../ausgangsbasis/odb_ein_draht_transceiver_simulation.html) lässt sich lokal im Browser öffnen. Sie zeigt, wie Buskapazität, Pull-down und Temperatur die Schaltschwelle und die Verzögerung zwischen TX und RX beeinflussen. Sie rechnet für die Kabellänge mit 70 pF/m. Für einen Vergleich mit Abschnitt 5 daher dieselbe **Gesamtkapazität** einstellen. Bei Sternen zählt die Summe der Zweiglängen.
+Die HTML-Simulation und das LTspice-Modell sind nicht im Repository enthalten. Die HTML-Simulation zeigt, wie Buskapazität, Pull-down und Temperatur die Schaltschwelle und die Verzögerung zwischen TX und RX beeinflussen. Sie rechnet für die Kabellänge mit 70 pF/m. Für einen Vergleich mit Abschnitt 5 daher dieselbe **Gesamtkapazität** einstellen. Bei Sternen zählt die Summe der Zweiglängen.
 
-Das [LTspice-Modell](../ausgangsbasis/odb_transceiver.asc) enthält einen Temperaturdurchlauf bei −40 °C, 25 °C und 85 °C. Beide Modelle untersuchen diskrete Transistorstufen. Für den Operationsverstärker im Masterentwurf ist eine eigene Prüfung erforderlich.
+Das LTspice-Modell enthält einen Temperaturdurchlauf bei −40 °C, 25 °C und 85 °C. Beide Modelle untersuchen diskrete Transistorstufen. Für den Operationsverstärker im Masterentwurf ist eine eigene Prüfung erforderlich.
 
 1. **Ruhezustand prüfen.** Bei freigegebenen Sendern ODB gegen die lokale Masse messen. Die Leitung soll nahe 0 V liegen. Bei schaltbarer Versorgung auch das Ein- und Ausschalten prüfen.
 2. **Pegel unter Last messen.** Master und Knoten abwechselnd senden lassen. Bei minimaler Versorgung und größter Last den niedrigsten HIGH-Pegel am ungünstigsten Empfänger prüfen. Bei maximaler Versorgung und geringer Last den höchsten Pegel prüfen, auch bei gemeinsamen Suchpulsen.

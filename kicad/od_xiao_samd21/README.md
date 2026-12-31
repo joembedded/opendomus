@@ -46,11 +46,11 @@ Bei Blick auf die Oberseite liegt die USB-C-Buchse links und die Klemme rechts. 
 
 ## JLCPCB-Bestückung
 
-[Zuordnungsvorschläge für alle 18 Positionen und Anleitung für JLCPCB Tools](LCSC-Auswahl.md)
+Die Zuordnungsvorschläge für alle 18 Positionen, die Anleitung für JLCPCB Tools und das Exportskript sind nur lokal verfügbar.
 
 **Entwurf für den Prototyp.** Es gibt keine Fertigungsfreigabe und keinen Hardwaretest. In den Schaltplansymbolen sind Felder für LCSC, MPN und Spezifikation vorgesehen. Die LCSC-Felder sind noch leer.
 
-Nach Änderungen zuerst ERC, PCB-Abgleich und DRC ausführen. Dann in PowerShell im Projektordner `.\export_jlcpcb.ps1` aufrufen. Das Skript liest die gespeicherten Dateien, vergleicht Referenzen, Werte und Gehäuse und aktualisiert **jlcpcb_entwurf/BOM.csv** und **CPL.csv**. Die beiden KiCad-Rohdateien dienen der Kontrolle. Die Positionsdaten verwenden den normalen KiCad-Ursprung in Millimetern. Gerber und Bohrdaten später mit demselben Ursprung erzeugen.
+Nach Änderungen zuerst ERC, PCB-Abgleich und DRC ausführen. Falls das Exportskript vorliegt, in PowerShell im Projektordner `.\export_jlcpcb.ps1` aufrufen. Das Skript liest die gespeicherten Dateien, vergleicht Referenzen, Werte und Gehäuse und aktualisiert **jlcpcb_entwurf/BOM.csv** und **CPL.csv**. Die beiden KiCad-Rohdateien dienen der Kontrolle. Die Positionsdaten verwenden den normalen KiCad-Ursprung in Millimetern. Gerber und Bohrdaten später mit demselben Ursprung erzeugen.
 
 U1 und J1–J3 sind aus der SMT-Stückliste ausgeschlossen. Alle vier bleiben für die vollständige 3D-Darstellung im allgemeinen Positionsexport sichtbar. Beim manuellen Export der CPL deshalb **nur Vorderseite und nur SMD** wählen. Das Skript setzt beide Filter. Für diese Revision müssen die 18 Referenzen C1–C4, D1–D3, Q1–Q3, R1–R7 und U2 enthalten sein. Vor einer Bestellung die konkreten Teile und die Drehungen im Bestückungsvorschau-Bild abgleichen, besonders die Kathoden von D1 und D3 sowie Pin 1 von Q1–Q3 und U2.
 

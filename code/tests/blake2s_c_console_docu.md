@@ -96,7 +96,7 @@ Hash the ASCII bytes starting with `$` or `>` and ending immediately before `@`.
 
 We recommend 3 bytes for measurements and 12 bytes for actuator commands. These encode to exactly 4 and 16 Base64 characters, respectively, with no unused bits.
 
-The [OD-Bus protocol draft (German)](../../ausgangsbasis/opendomus-od-bus/docs/od_bus_protocol_v0_1.md) defines the framing and minimum tag lengths. The console does not parse frames or enforce command-specific rules. An unkeyed digest can detect transmission errors but cannot authenticate the sender.
+The OD-Bus V0.1 protocol draft defines the framing and minimum tag lengths. The console does not parse frames or enforce command-specific rules. An unkeyed digest can detect transmission errors but cannot authenticate the sender.
 
 ## Check the build
 
