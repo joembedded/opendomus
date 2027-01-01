@@ -83,20 +83,20 @@ Keep the quotes as shown. They protect `>` from redirection and prevent variable
 
 ## OD-Bus examples
 
-For commands that allow an omitted checksum, omit the entire `@` field in both directions. For example, a single sensor can answer `$?I<CR>` with `>3I0,Test-Sensor-ODB,V0.1<CR>`. A direct MAC request uses `#` followed by exactly 16 lowercase hex digits, as in `$#0123456789abcdefI<CR>`. The console is only needed when calculating a tag.
+For commands that allow an omitted checksum, omit the entire `@` field in both directions. For example, a single sensor can answer `$?I<CR>` with `>3I0,Test-Sensor-ODB,V0.3<CR>`. A direct MAC request uses `#` followed by exactly 16 lowercase hex digits, as in `$#0123456789abcdefI<CR>`. The console is only needed when calculating a tag.
 
 Hash the ASCII bytes starting with `$` or `>` and ending immediately before `@`. Exclude wake-up bytes, `@`, the tag and the carriage return. Append **only the value following `BASE64:`** after `@`. In the table, `<CR>` represents one byte (`0x0D`).
 
 | Input | Bytes | HEX | BASE64 | Complete frame |
 | --- | ---: | --- | --- | --- |
 | `$?I` | 3 | `f84cbf` | `+Ey/` | `$?I@+Ey/<CR>` |
-| `>3I0,Test-Sensor-ODB,V0.1` | 3 | `25dd8e` | `Jd2O` | `>3I0,Test-Sensor-ODB,V0.1@Jd2O<CR>` |
+| `>3I0,Test-Sensor-ODB,V0.3` | 3 | `a272d9` | `onLZ` | `>3I0,Test-Sensor-ODB,V0.3@onLZ<CR>` |
 | `$5X,FEED,123` | 12 | `4b22f45927fde564d6cd6e56` | `SyL0WSf95WTWzW5W` | `$5X,FEED,123@SyL0WSf95WTWzW5W<CR>` |
 | `>1D0,21.4,42.1` | 3 | `073a35` | `Bzo1` | `>1D0,21.4,42.1@Bzo1<CR>` |
 
 We recommend 3 bytes for measurements and 12 bytes for actuator commands. These encode to exactly 4 and 16 Base64 characters, respectively, with no unused bits.
 
-The OD-Bus V0.1 protocol draft defines the framing and minimum tag lengths. The console does not parse frames or enforce command-specific rules. An unkeyed digest can detect transmission errors but cannot authenticate the sender.
+The [OD-Bus V0.3 specification](../../docus/protocol_contract.md) defines the framing and minimum tag lengths. The console does not parse frames or enforce command-specific rules. An unkeyed digest can detect transmission errors but cannot authenticate the sender.
 
 ## Check the build
 

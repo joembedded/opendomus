@@ -37,10 +37,10 @@ Bei der Inbetriebnahme mit genau einem antwortenden Knoten sind beide Varianten 
 
 ```text
 $?I<CR>
->3I0,Test-Sensor-ODB,V0.1<CR>
+>3I0,Test-Sensor-ODB,V0.3<CR>
 
 $?I@+Ey/<CR>
->3I0,Test-Sensor-ODB,V0.1@Jd2O<CR>
+>3I0,Test-Sensor-ODB,V0.3@onLZ<CR>
 ```
 
 Der Master bestimmt mit seiner Anfrage, ob die Antwort ein Prüffeld enthält. Im zweiten Beispiel berechnet jede Seite drei eigene BLAKE2s-Prüfbytes. Die vier Base64-Zeichen der Anfrage und der Antwort unterscheiden sich.
@@ -160,7 +160,7 @@ Die Nummer ist eine **positive Dezimalzahl** ohne Vorzeichen und ohne führende 
 | `E,12` | Syntax oder Wert unzulässig | `D10` hat zwei Ziffern, `U0,256` liegt außerhalb des Wertebereichs. |
 | `E,13` | Speicherung fehlgeschlagen | Der zurückgelesene Parameterblock stimmt nicht mit den Schreibdaten überein. |
 | `E,20` | Register vorhanden, noch kein Ergebnis | `D0` nach Neustart vor der ersten Messung. |
-| `E,21` | Knoten oder Messwertpuffer beschäftigt | Bei älteren Geräten möglich. Der XIAO V0.3 beendet den alten Messauftrag. |
+| `E,21` | Knoten oder Messwertpuffer beschäftigt | Der XIAO V0.3 beendet den laufenden Messauftrag. |
 
 Beispiel mit Knoten 5 und `U1=0` vor der ersten Messung. Nur der gemeinsame Puffer ist vorhanden.
 

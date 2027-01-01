@@ -94,7 +94,7 @@ Für die Energiebilanz zählen auch der Ruhestrom von Regler und Empfangsstufe s
 
 ### Schaltungsbeispiele
 
-Die folgenden Entwürfe zeigen mögliche Umsetzungen. Bauteile, Widerstandswerte und Versorgungsspannen sind Beispiele. Die älteren Referenzen in `ausgangsbasis` dienen nur der elektrischen Auslegung. In V0.3 erfolgt der Bus-Scan mit `A` und die stille Messung mit `S`. Für das Protokoll zählen das Verhalten an ODB und die zeitgerechte Erkennung der Bits.
+Die folgenden Entwürfe zeigen mögliche Umsetzungen. Bauteile, Widerstandswerte und Versorgungsspannen sind Beispiele. In V0.3 erfolgt der Bus-Scan mit `A` und die stille Messung mit `S`. Für das Protokoll zählen das Verhalten an ODB und die zeitgerechte Erkennung der Bits.
 
 | Variante | Funktionsweise | Worauf es ankommt |
 | --- | --- | --- |

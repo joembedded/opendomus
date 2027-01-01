@@ -4,7 +4,7 @@
 
 Stell dir vor, du möchtest in jedem Raum, an den Heizungsrohren und im Gewächshaus die Temperatur messen. Mit OpenDomus verlegst du eine gemeinsame Leitung und zweigst dort ab, wo du einen Sensor brauchst. So sparst du dir Dutzende einzelne Kabelwege zur Zentrale. Über denselben Bus kannst du auch ganze Reihen von Bewässerungsventilen schalten.
 
-**OpenDomus ist ein rein privates Projekt und komplett Open Source.** Jeder darf OpenDomus unter der [MIT-Lizenz](ausgangsbasis/opendomus-od-bus/LICENSE) frei verwenden, verändern und weitergeben, auch für kommerzielle Projekte.
+**OpenDomus ist ein rein privates Projekt und komplett Open Source.** V0.3 ist die erste offizielle Version. Jeder darf OpenDomus unter der [MIT-Lizenz](ausgangsbasis/opendomus-od-bus/LICENSE) frei verwenden, verändern und weitergeben, auch für kommerzielle Projekte.
 
 **Der PC kann den gesamten Bus steuern.** Mit dem mitgelieferten Terminal testest du vom ersten Bus-Scan bis zum letzten Stellbefehl alles am PC. Der Arduino-Sketch, die Testsuite und der vollständige C-Quellcode des Terminals sind dabei.
 
@@ -79,7 +79,7 @@ Verbinde den XIAO SAMD21 auf der [OD-Bus-Platine](kicad/od_xiao_samd21/README.md
 
 | Eingabe | Was der Testknoten macht |
 | --- | --- |
-| `0I` | Meldet sich mit `>0I0,XIAO-SAMD21-ODB,V0.1`. Die Versionsnummer hier gehört zur Firmware. |
+| `0I` | Meldet sich mit `>0I0,XIAO-SAMD21-ODB,V0.3`. Die Versionsnummer hier gehört zur Firmware. |
 | `0M` | Kündigt mit `>0W,8,900` acht Werte an und liefert nach etwa 900 ms automatisch acht Zufallswerte. |
 | `0D0` | Gibt dieselben acht Werte noch einmal aus. |
 | `0R9,99` | Startet eine Serie mit insgesamt 100 Messungen. Zum Abbrechen am leeren Prompt `$` **ohne Enter** drücken. Das Terminal sendet `0T`, der Knoten bestätigt mit `>0T`. |

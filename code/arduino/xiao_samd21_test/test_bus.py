@@ -44,7 +44,7 @@ def test_node(bus):
         raise AssertionError(f"Invalid I1: {response!r}")
     mac = match[1].decode("ascii")
     print(f"Found #{mac}")
-    ident = ">0I0,XIAO-SAMD21-ODB,V0.1"
+    ident = ">0I0,XIAO-SAMD21-ODB,V0.3"
     exchange(bus, frame("$?I"), frame(ident))
     exchange(bus, frame("$0I0") + b"\n", frame(ident))
     for size in [0, *range(2, 17)]:

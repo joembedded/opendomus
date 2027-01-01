@@ -18,7 +18,7 @@ Tab startet den Vollscan. F2 zeigt die gefundenen MAC-Adressen. Zum manuellen Te
 
 | Eingabe | Erwartete Antwort |
 | --- | --- |
-| `?I` oder `0I0` | `>0I0,XIAO-SAMD21-ODB,V0.1` |
+| `?I` oder `0I0` | `>0I0,XIAO-SAMD21-ODB,V0.3` |
 | `0I1` | `>0I1,<16 Hexziffern>,P0.3` |
 | `0I2` | `>0I2,3,12` |
 | `#b21e6cdbe1900666I` | Wie `0I0`, sofern die MAC zum Knoten passt |

@@ -17,7 +17,7 @@ Für die Übertragung kann der Master eine Prüfsumme mitsenden. Der Knoten prü
 | Daten austauschen | [Messkommandos M, R, S und D sowie Stopp mit T](opendomus_mess_kommandos_mrsd.md) · [Aktoren mit X](opendomus_aktoren_kommando_x.md) |
 | Einen eigenen Teilnehmer entwickeln | [Layer 2 mit Frameaufbau, Prüflängen, Fehlern und Zeiten](opendomus_protokollspezifikation_layer_2_framing_timing.md) |
 
-Verbindlich ist der [Protokollvertrag V0.3](protocol_contract.md). Ältere Entwürfe in `ausgangsbasis` verwenden teilweise andere Kommandobuchstaben. In V0.3 steht `A` für den Bus-Scan und `S` für eine stille Messung.
+Verbindlich ist der [Protokollvertrag V0.3](protocol_contract.md). In V0.3 steht `A` für den Bus-Scan und `S` für eine stille Messung.
 
 ## Warum noch ein Bus?
 
@@ -107,7 +107,7 @@ Bei 12 Prüfbytes liegt diese Wahrscheinlichkeit unter derselben Annahme bei 2�
 
 Auch [SDI-12, Abschnitt 4.4.12.2](https://www.sdi-12.org/current_specification/SDI-12%20Specification%201.4%20February%2020%202023.pdf#page=28) überträgt seine 16-Bit-CRC in drei ASCII-Zeichen. Der Faktor 256 vergleicht zwei BLAKE2s-Längen. Die Fehlererkennung einer CRC hängt vom konkreten Fehlermuster ab.
 
-Auf dem OD-Bus lässt sich die Länge der [BLAKE2s-Prüfsumme](https://www.rfc-editor.org/rfc/rfc7693) zwischen 2 und 16 Byte wählen. Der Empfänger prüft die für das Kommando festgelegte Mindestlänge. Bei erlaubten Anfragen ohne Prüfsumme entfällt auch das `@`. So kann ein einzelner Sensor auf `$?I<CR>` mit `>3I0,Test-Sensor-ODB,V0.1<CR>` antworten. Nur wenn die Anfrage eine Prüfsumme enthält, trägt die Antwort ebenfalls eine eigene Prüfsumme.
+Auf dem OD-Bus lässt sich die Länge der [BLAKE2s-Prüfsumme](https://www.rfc-editor.org/rfc/rfc7693) zwischen 2 und 16 Byte wählen. Der Empfänger prüft die für das Kommando festgelegte Mindestlänge. Bei erlaubten Anfragen ohne Prüfsumme entfällt auch das `@`. So kann ein einzelner Sensor auf `$?I<CR>` mit `>3I0,Test-Sensor-ODB,V0.3<CR>` antworten. Nur wenn die Anfrage eine Prüfsumme enthält, trägt die Antwort ebenfalls eine eigene Prüfsumme.
 
 **Ohne geheimen Schlüssel** hilft die Prüfsumme, Übertragungsfehler zu erkennen. Sie bestätigt weder die Identität des Absenders noch verhindert sie das erneute Senden eines aufgezeichneten Befehls.
 

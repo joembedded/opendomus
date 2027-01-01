@@ -50,7 +50,7 @@ Alle `I`-Anfragen gehören zur **Sicherheitsklasse 0**. Die folgenden Beispiele 
 
 ### `I` bzw. `I0` – Gerätebeschreibung & Firmware-Version
 
-Das Antwortkommando lautet sowohl bei `I` als auch bei `I0` immer `I0`. Es folgen die Gerätebeschreibung und die Firmware-Version als zwei durch Komma getrennte Felder. Innerhalb der Felder sind keine Kommas zulässig. Beim aktuellen XIAO lautet der Inhalt `I0,XIAO-SAMD21-ODB,V0.1`. Die Firmware-Version `V0.1` und die Protokollversion `P0.3` sind getrennte Angaben.
+Das Antwortkommando lautet sowohl bei `I` als auch bei `I0` immer `I0`. Es folgen die Gerätebeschreibung und die Firmware-Version als zwei durch Komma getrennte Felder. Innerhalb der Felder sind keine Kommas zulässig. Beim aktuellen XIAO lautet der Inhalt `I0,XIAO-SAMD21-ODB,V0.3`. Die Firmware-Version `V0.3` und die Protokollversion `P0.3` sind getrennte Angaben.
 
 **Syntax**
 
@@ -63,15 +63,15 @@ Antwort:  ><Kurzadresse>I0,<Beschreibung>,<Version><CR>
 
 ```text
 Master -> Knoten 3:   $3I<CR>
-Knoten 3 -> Master:   >3I0,Test-Sensor-ODB,V0.1<CR>
+Knoten 3 -> Master:   >3I0,Test-Sensor-ODB,V0.3<CR>
 
 Fabrikneuer Knoten mit bekannter OD-MAC
 Master -> Knoten 0:   $#0123456789abcdefI<CR>
-Knoten 0 -> Master:   >0I0,Test-Sensor-ODB,V0.1<CR>
+Knoten 0 -> Master:   >0I0,Test-Sensor-ODB,V0.3<CR>
 
 Broadcast bei einem einzelnen Sensor
 Master -> Broadcast:  $?I<CR>
-Knoten 3 -> Master:   >3I0,Test-Sensor-ODB,V0.1<CR>
+Knoten 3 -> Master:   >3I0,Test-Sensor-ODB,V0.3<CR>
 ```
 
 ---

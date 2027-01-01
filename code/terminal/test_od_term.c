@@ -124,7 +124,7 @@ static void test_takeover(void)
     assert(!can_send(115) && can_send(116));
     check_reply("$0I", "I", 0);
     assert(!can_send(116) && can_send(225));
-    check_reply(">0I0,A,V0.1", "I0,A,V0.1", 0);
+    check_reply(">0I0,A,V0.3", "I0,A,V0.3", 0);
     assert(can_send(116));
 
     char request[] = "$#0123456789abcdefR9,3";
@@ -172,7 +172,7 @@ int main(void)
         frame[strlen(frame) - 1] = '\0';
         assert(check_tag(frame, frame + 3) == (int)tag_bytes);
     }
-    const char *vectors[] = {">3I0,Test-Sensor-ODB,V0.1@Jd2O", ">1D0,21.4,42.1@Bzo1",
+    const char *vectors[] = {">3I0,Test-Sensor-ODB,V0.3@onLZ", ">1D0,21.4,42.1@Bzo1",
                              "$1D0@YSIj", "$1D0@", "$1D0@YSIi=", "$1D0@AA", "$1D0@@YSIi"};
     for (size_t i = 0; i < sizeof vectors / sizeof *vectors; ++i)
     {

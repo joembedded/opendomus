@@ -2,7 +2,7 @@
 
 **OpenDomus V0.3 · 01.01.2027** · © 2026 [OpenDomus.de](https://OpenDomus.de) · [MIT-Lizenz](../ausgangsbasis/opendomus-od-bus/LICENSE)
 
-Dieser Vertrag legt das Verhalten von Master und Knoten auf der Leitung fest. Bei Widersprüchen zu Anleitungen, älteren Beispielen oder Quelltexten gilt dieses Dokument. **Muss** bezeichnet eine Bedingung für die Interoperabilität, **darf** eine Option.
+Dieser Vertrag legt das Verhalten von Master und Knoten auf der Leitung fest. Bei Widersprüchen zu Anleitungen, Beispielen oder Quelltexten gilt dieses Dokument. **Muss** bezeichnet eine Bedingung für die Interoperabilität, **darf** eine Option.
 
 **ODB ist unabhängig von Prozessor, Betriebssystem und Programmiersprache.** Der XIAO SAMD21 mit Arduino dient als bewusst einfach gehaltene Referenzimplementierung für Knoten. Der Windows-Master bildet mit ihm das Referenzpaar. Weitere Knoten sind beispielsweise auf dem nRF54L15 mit Zephyr vorgesehen.
 
@@ -10,7 +10,7 @@ Für alle Plattformen gelten dieselben Regeln für elektrische Pegel, Frames, Ti
 
 [Leitung](#1-leitung) · [Frames](#2-frames-und-adressen) · [Timing](#3-timing-und-buszugriff) · [Abbruch](#4-empfang-und-abbruch) · [Prüfung](#5-integrität) · [Befehle](#6-befehlssatz) · [Messung](#7-messablauf) · [X](#8-anwendungsbefehle-x) · [Suche](#9-teilnehmersuche) · [Fehler](#10-fehler) · [Referenz](#11-referenzimplementierungen) · [Prüffälle](#12-prüffälle)
 
-**Änderung gegenüber V0.2.** Der `X`-Handler entscheidet pro Funktion über die Mindestprüflänge. Nach `W` und zwischen automatischen Datenframes erhält der Master ein Sendefenster. Eine neue passende Anfrage ersetzt den laufenden Messauftrag. `T` dient dem reinen Abbruch. `I1` meldet `P0.3`. Die Firmwarekennung in `I0` bleibt unabhängig davon.
+**V0.3 ist die erste offizielle Version des OD-Bus-Protokolls.** Der `X`-Handler entscheidet pro Funktion über die Mindestprüflänge. Nach `W` und zwischen automatischen Datenframes erhält der Master ein Sendefenster. Eine neue passende Anfrage ersetzt den laufenden Messauftrag. `T` dient dem reinen Abbruch. `I1` meldet `P0.3`. Die Firmwarekennung in `I0` bleibt unabhängig davon.
 
 ## 1. Leitung
 
@@ -168,7 +168,7 @@ Die Tabellen zeigen jeweils den Teil zwischen Adresse und Prüffeld bzw. CR. `[n
 
 ### Identifikation
 
-`I0` enthält zwei durch Komma getrennte Felder ohne interne Kommas. Der XIAO meldet `I0,XIAO-SAMD21-ODB,V0.1`. `I1` enthält die MAC ohne `#` und die Protokollversion als `P<Hauptversion>.<Nebenversion>`. `I2` liefert die beiden aktuellen Mindestlängen als Dezimalwerte. Die Adresse im Antwortkopf gibt zugleich `U0` an. `I3` bis `I9` sind reserviert (`E,2`). Andere Zusätze wie `I10` ergeben `E,12`.
+`I0` enthält zwei durch Komma getrennte Felder ohne interne Kommas. Der XIAO meldet `I0,XIAO-SAMD21-ODB,V0.3`. `I1` enthält die MAC ohne `#` und die Protokollversion als `P<Hauptversion>.<Nebenversion>`. `I2` liefert die beiden aktuellen Mindestlängen als Dezimalwerte. Die Adresse im Antwortkopf gibt zugleich `U0` an. `I3` bis `I9` sind reserviert (`E,2`). Andere Zusätze wie `I10` ergeben `E,12`.
 
 ### Nichtflüchtige Parameter
 
@@ -242,7 +242,7 @@ Ein adressierter, vollständig gerahmter Einzelbefehl mit erwarteter Antwort lie
 | 12 | Syntax, Wert oder Anwendungsantwort ungültig |
 | 13 | Speicherung oder Rücklesekontrolle fehlgeschlagen |
 | 20 | Messregister vorhanden, noch kein Ergebnis |
-| 21 | Gerät beschäftigt, etwa bei älteren Knoten. Der XIAO V0.3 bricht den bisherigen Messauftrag ab. |
+| 21 | Gerät beschäftigt. Der XIAO V0.3 bricht den bisherigen Messauftrag ab. |
 
 ## 11. Referenzimplementierungen
 

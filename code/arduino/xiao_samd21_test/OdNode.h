@@ -2,6 +2,7 @@
 #pragma once
 
 #include <blake2s.h>
+#include <opendomus_version.h>
 #include "Settings.h"
 #include "UserX.h"
 #include "Measurements.h"
@@ -228,7 +229,7 @@ private:
             return Silent;
         }
         if (!strcmp(cmd, "I") || !strcmp(cmd, "I0"))
-            return respond(bytes, "I0,XIAO-SAMD21-ODB,V0.1");
+            return respond(bytes, "I0,XIAO-SAMD21-ODB," OD_VERSION);
         if (!strcmp(cmd, "I1")) return respond(bytes, "I1,%s,P0.3", mac);
         if (!strcmp(cmd, "I2"))
             return respond(bytes, "I2,%s,%s", settings.read(1), settings.read(2));

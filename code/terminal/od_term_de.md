@@ -44,7 +44,7 @@ Bei drei Prüfbytes sendet `?I` die Zeichenfolge `$?I@+Ey/` gefolgt von CR. Beis
 ```text
 od> ?I
 $?I@+Ey/  [to ?] [cmd I] [B2S 3 OK]
->3I0,Test-Sensor-ODB,V0.1@Jd2O  [from 3] [cmd I0] [data Test-Sensor-ODB,V0.1] [B2S 3 OK]
+>3I0,Test-Sensor-ODB,V0.3@onLZ  [from 3] [cmd I0] [data Test-Sensor-ODB,V0.3] [B2S 3 OK]
 ```
 
 Die erste Zeile mit `$` ist das tatsächlich empfangene Echo. Auf einem leeren OD-Bus endet die Ausgabe dort. Die Zeile mit `>` stammt vom Knoten. Das Terminal zeigt beide Richtungen auch während des Tippens an. Ein neues Startzeichen verwirft einen unvollständigen Frame.
