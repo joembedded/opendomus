@@ -15,6 +15,8 @@
 constexpr uint32_t baud = 9600;
 constexpr uint32_t idleUs = (30UL * 10000000 + baud - 1) / baud;
 constexpr uint32_t turnaroundUs = 5500; // Includes stop bit sampling margin.
+// Allow 30 ms for master priority plus margin for USB buffering and scheduling.
+constexpr uint32_t dataGapUs = 50000;
 constexpr uint32_t pulseUs = 30000;
 OdNode node;
 OdNode::Action pending = OdNode::Silent;
@@ -259,7 +261,7 @@ void loop() {
             printEvent(userMessage, userMessageTime, false);
             userMessage[0] = 0;
         }
-        if (node.measurements.silent()) node.poll();
+        if (node.measurements.silent() && !node.receiving()) node.poll();
     }
     if (pending == OdNode::Silent && node.measurements.busy()) {
         // Keep SysTick active while a conversion is pending, including S.
@@ -268,7 +270,9 @@ void loop() {
             node.reset();
             serviceUsb();
         }
-        if (!node.measurements.silent() && now - lastActivity >= turnaroundUs &&
+        // Re-arm the gap on every received byte, including wake bytes, foreign
+        // traffic and our own final stop bit. Keep listening throughout.
+        if (!node.measurements.silent() && now - lastActivity >= dataGapUs &&
             node.poll() == OdNode::Reply) {
             automaticData = true;
             pending = OdNode::Reply;

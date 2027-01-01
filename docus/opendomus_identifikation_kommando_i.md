@@ -1,6 +1,6 @@
 # OpenDomus (OD-Bus) – Identifikation (Kommando `I`)
 
-**OpenDomus V0.2 · 30.12.2026** · © 2026 [OpenDomus.de](https://OpenDomus.de) · [MIT-Lizenz](../ausgangsbasis/opendomus-od-bus/LICENSE)
+**OpenDomus V0.3 · 01.01.2027** · © 2026 [OpenDomus.de](https://OpenDomus.de) · [MIT-Lizenz](../ausgangsbasis/opendomus-od-bus/LICENSE)
 
 [Layer 2](opendomus_protokollspezifikation_layer_2_framing_timing.md) · [Bus-Scan](opendomus_busscan_arbitrierung.md) · [User-Parameter](opendomus_user_einstellungen_kommando_u.md)
 
@@ -38,7 +38,7 @@ $?I2<CR>
 | `3` nach `I2,` | `U1` | Mindestzahl der Prüfbytes für Klasse 1 |
 | `12` im letzten Feld | `U2` | Mindestzahl der Prüfbytes für Klasse 2 |
 
-Bei mehreren Teilnehmern die Kurzadresse oder MAC als Ziel verwenden. Das Kommando `I` allein entspricht `I0` und liefert Gerätebeschreibung und Firmware. Für die Übersicht über die Prüflängen ist ausdrücklich `I2` vorgesehen.
+Bei mehreren Teilnehmern die Kurzadresse oder MAC als Ziel verwenden. Eine gültige `I`-Anfrage beendet eine laufende Messung am angesprochenen Knoten. Eine Anfrage an `?` betrifft alle empfangenden Knoten. Beachte die [Abbruchregel](protocol_contract.md#4-empfang-und-abbruch). Das Kommando `I` allein entspricht `I0` und liefert Gerätebeschreibung und Firmware. Für die Übersicht über die Prüflängen ist ausdrücklich `I2` vorgesehen.
 
 ### Integritätsprüfung (BLAKE2s)
 
@@ -50,7 +50,7 @@ Alle `I`-Anfragen gehören zur **Sicherheitsklasse 0**. Die folgenden Beispiele 
 
 ### `I` bzw. `I0` – Gerätebeschreibung & Firmware-Version
 
-Das Antwortkommando lautet sowohl bei `I` als auch bei `I0` immer `I0`. Es folgen die Gerätebeschreibung und die Firmware-Version als zwei durch Komma getrennte Felder. Beim aktuellen XIAO lautet der Inhalt `I0,XIAO-SAMD21-ODB,V0.1`. Die Firmware-Version `V0.1` und die Protokollversion `P0.2` sind getrennte Angaben.
+Das Antwortkommando lautet sowohl bei `I` als auch bei `I0` immer `I0`. Es folgen die Gerätebeschreibung und die Firmware-Version als zwei durch Komma getrennte Felder. Innerhalb der Felder sind keine Kommas zulässig. Beim aktuellen XIAO lautet der Inhalt `I0,XIAO-SAMD21-ODB,V0.1`. Die Firmware-Version `V0.1` und die Protokollversion `P0.3` sind getrennte Angaben.
 
 **Syntax**
 
@@ -93,10 +93,10 @@ Antwort:  ><Kurzadresse>I1,<MAC>,P<X>.<Y><CR>
 
 ```text
 Master -> Knoten 3:   $3I1<CR>
-Knoten 3 -> Master:   >3I1,0123456789abcdef,P0.2<CR>
+Knoten 3 -> Master:   >3I1,0123456789abcdef,P0.3<CR>
 ```
 
-Knoten `3` hat die MAC-Adresse `0123456789abcdef` und implementiert Version `0.2` des OpenDomus-Protokolls.
+Knoten `3` hat die MAC-Adresse `0123456789abcdef` und implementiert Version `0.3` des OpenDomus-Protokolls.
 
 ---
 
@@ -114,11 +114,11 @@ Antwort:  ><Kurzadresse>I2,<SecLevel1>,<SecLevel2><CR>
 #### Bedeutung der Sicherheitsklassen
 | Klasse | Rückgabefeld | Anwendungsbereich | Typische Werte (Bytes) |
 | :--- | :--- | :--- | :--- |
-| **Klasse 0** | *(implizit 0)* | Identifikation mit `I` und Bus-Scan mit `?A` | `0` (keine Prüfsumme nötig) |
+| **Klasse 0** | *(implizit 0)* | Identifikation mit `I`, Bus-Scan mit `?A` und Stopp mit `T` | `0` (keine Prüfsumme nötig) |
 | **Klasse 1** | `<SecLevel1>` | Alle [Messkommandos](opendomus_mess_kommandos_mrsd.md) einschließlich stiller Messung und Registerabruf (`M`, `R`, `S`, `D`) | `0` (Test), `2` oder `3` *(Empfehlung: `3`)* |
-| **Klasse 2** | `<SecLevel2>` | Lesen und Schreiben mit `U` sowie alle [`X`-Anfragen](opendomus_aktoren_kommando_x.md) | `8` bis `16` *(Empfehlung: `12`)* |
+| **Klasse 2** | `<SecLevel2>` | Lesen und Schreiben mit `U` | `8` bis `16` *(Empfehlung: `12`)* |
 
-Die Werte von `U1` und `U2` sind zwischen 0 und 16 einstellbar. Bei 1 ist ein Tag mit mindestens zwei Prüfbytes nötig. `U2=0` erlaubt das Lesen von `U` ohne Tag. Schreiben und jedes `X` erfordern weiterhin mindestens zwei Prüfbytes. Die Klassen bestimmen die Prüflänge. Eine Prüfsumme ohne Schlüssel authentifiziert den Absender nicht.
+Die Werte von `U1` und `U2` sind zwischen 0 und 16 einstellbar. Bei 1 ist ein Tag mit mindestens zwei Prüfbytes nötig. `U2=0` erlaubt das Lesen von `U` ohne Tag. Beim Schreiben gilt immer `max(2, U2)` mit dem bisherigen Wert von `U2`. Für [`X`](opendomus_aktoren_kommando_x.md) wählt die Anwendung die Mindestlänge pro Funktion. Aus `I2` allein kann der Master daher keine allgemeine Mindestlänge für `X` ableiten. Eine Prüfsumme ohne Schlüssel authentifiziert den Absender nicht.
 
 **Beispiel**
 
@@ -126,10 +126,10 @@ Die Werte von `U1` und `U2` sind zwischen 0 und 16 einstellbar. Bei 1 ist ein Ta
 Master -> Knoten 3:   $3I2<CR>
 Knoten 3 -> Master:   >3I2,3,12<CR>
 ```
-*Interpretation:* Knoten 3 verlangt für Messkommandos (Klasse 1) mindestens **3 Bytes** BLAKE2s und für Aktor-/Konfigurationskommandos (Klasse 2) mindestens **12 Bytes** BLAKE2s.
+*Interpretation:* Knoten 3 verlangt für Messkommandos (Klasse 1) mindestens **3 Bytes** BLAKE2s und für Konfigurationskommandos (Klasse 2) mindestens **12 Bytes** BLAKE2s.
 
 ---
 
 ### `I3` bis `I9` – Reservierte Spezialparameter
 
-Die Unterkommandos `I3` bis `I9` sind für zukünftige Erweiterungen (z. B. Kanalanzahl, Hardware-Revision, Versorgungsspannung oder Funktionsprofile) reserviert und derzeit noch unbelegt. Eine Einzelanfrage an die Kurzadresse oder MAC beantwortet der Knoten mit [`E,2`](opendomus_protokollspezifikation_layer_2_framing_timing.md). Bei einem Broadcast bleibt er in diesem Fall stumm.
+Die Unterkommandos `I3` bis `I9` sind für zukünftige Erweiterungen (z. B. Kanalanzahl, Hardware-Revision, Versorgungsspannung oder Funktionsprofile) reserviert und derzeit noch unbelegt. Bei einer Einzelanfrage an Kurzadresse oder MAC ergeben die reservierten Indizes [`E,2`](protocol_contract.md#10-fehler). Andere Zusätze wie `I10` ergeben `E,12`. Bei einem Broadcast bleibt der Knoten in beiden Fällen stumm.

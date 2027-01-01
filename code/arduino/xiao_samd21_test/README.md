@@ -1,5 +1,7 @@
 # XIAO SAMD21 am OD-Bus
 
+**OpenDomus V0.3 · 01.01.2027** · © 2026 [OpenDomus.de](https://OpenDomus.de) · [MIT-Lizenz](../../../ausgangsbasis/opendomus-od-bus/LICENSE)
+
 Der Sketch ist ein einzelner Testknoten mit der werkseitigen Kurzadresse `0`. Am [Businterface](../../../kicad/od_xiao_samd21/README.md) liegen D6/TX und D7/RX auf SERCOM4 mit 9.600 Baud und 8N1. Der USB-Port des XIAO dient zum Flashen und zur Diagnose.
 
 **[Eigene Sensoren und Aktoren einbinden](../../../docus/opendomus_arduino_sensoren_aktoren.md)** führt vom simulierten Servo zu Analogeingang, GPIO, Impulszähler und Dallas DS18B20. Im Auslieferungszustand bleiben alle Hardwarebeispiele abgeschaltet.
@@ -12,12 +14,12 @@ In PowerShell vom Projektverzeichnis aus starten.
 .\code\terminal\od_term.exe 8 3
 ```
 
-Tab startet den Vollscan. F2 zeigt die gefundenen MAC-Adressen. Zum manuellen Testen jeweils die Eingabe mit Enter abschließen. Das [Terminal](../../terminal/od_term_de.md) ergänzt drei Nullbytes, rund 10 ms Pause, das Startzeichen, den optionalen Tag und CR. Die Tabelle zeigt den Antworttext vor dem Tag.
+Tab startet den Vollscan. F2 zeigt die gefundenen MAC-Adressen. Zum manuellen Testen jeweils die Eingabe mit Enter abschließen. Das [Terminal](../../terminal/od_term_de.md) ergänzt bei regulären Anfragen drei Nullbytes, rund 10 ms Pause, das Startzeichen, den optionalen Tag und CR. Die Tabelle zeigt den Antworttext vor dem Tag.
 
 | Eingabe | Erwartete Antwort |
 | --- | --- |
 | `?I` oder `0I0` | `>0I0,XIAO-SAMD21-ODB,V0.1` |
-| `0I1` | `>0I1,<16 Hexziffern>,P0.2` |
+| `0I1` | `>0I1,<16 Hexziffern>,P0.3` |
 | `0I2` | `>0I2,3,12` |
 | `#b21e6cdbe1900666I` | Wie `0I0`, sofern die MAC zum Knoten passt |
 | `0I3` bis `0I9` | `>0E,2` bei Einzelanfrage, reserviert |
@@ -28,9 +30,9 @@ Für einen wiederholbaren Einzelknotentest das Terminal mit Esc schließen. Der 
 python .\code\arduino\xiao_samd21_test\test_bus.py COM8
 ```
 
-Der Test benötigt die Werkseinstellungen. Mit `--settings` am Ende testet er zusätzlich Schreibzugriffe auf einen einzelnen Testknoten. Er prüft vorher, dass U3 bis U19 leer sind, und stellt die Ausgangswerte wieder her. Dabei schreibt er in den Flash. Die zusätzliche Option `--x-demo` prüft die Beispielwerte für Kanal 3. Mit `--x-demo --usb COM5` prüft er zusätzlich den Startzustand nach Reset, die Schalter `v` und `c`, die empfangenen Kommandos und die Servo-Meldungen. Vor diesem Test den Knoten mit `!` neu starten. Den USB-Monitor dafür schließen. Die X-Tests nur mit der RAM-Demo ohne angeschlossenen Aktor ausführen. Die Messwerttests erwarten den unveränderten Demo-Modus.
+Der Test benötigt die Werkseinstellungen. Mit `--settings` am Ende testet er zusätzlich Schreibzugriffe auf einen einzelnen Testknoten. Er prüft vorher, dass U3 bis U19 leer sind, und stellt die Ausgangswerte wieder her. Dabei schreibt er in den Flash. Die zusätzliche Option `--x-demo` prüft die LED, Servo 1 und Kanal 3. Mit `--x-demo --usb COM5` prüft er zusätzlich den Startzustand nach Reset, die Schalter `v` und `c`, die empfangenen Kommandos und die Servo-Meldungen. Vor diesem Test den Knoten mit `!` neu starten. Den USB-Monitor dafür schließen. Die X-Tests nur mit der RAM-Demo ohne angeschlossenen Aktor ausführen. Die Messwerttests erwarten den unveränderten Demo-Modus.
 
-Vor dem ersten Ergebnis nach Neustart liefert `0D0` den Fehler `>0E,20`, während einer Messung `>0E,21`. `0D1` bis `0D9` liefern `>0E,2`. Nach `0M1` liest `0D0` die gespeicherten Werte. Dafür mindestens drei Prüfbytes verwenden.
+Vor dem ersten Ergebnis nach Neustart liefert `0D0` den Fehler `>0E,20`, auch nach einer abgebrochenen ersten Messung. Eine passende Folgeanfrage beendet den bisherigen Auftrag. Der letzte vollständige Datensatz bleibt im Puffer. `0D1` bis `0D9` liefern `>0E,2`. Nach `0M1` liest `0D0` die gespeicherten Werte. Dafür mindestens drei Prüfbytes verwenden.
 
 ## Parameter aus dem eigenen Arduino-Code
 
@@ -54,9 +56,11 @@ Im [OD-Terminal](../../terminal/od_term_de.md#messkommandos-am-xiao-ausprobieren
 
 Alle Programme teilen sich **ein flüchtiges Register für höchstens zehn Werte**. Jede abgeschlossene Messung mit `M`, `S` oder `R` ersetzt den gesamten Datensatz. `0D` und `0D0` lesen ihn unabhängig vom Programm. Bei `R` zählt die Zahl hinter `D` die verbleibenden Messungen. In [UserSensors.h](UserSensors.h) legt `plan()` für jedes Programm Feldzahl und Wartezeit fest. `DemoValues` ist die Anzahl der Testwerte pro Satz (Standard 8). [Measurements.h](Measurements.h) übernimmt die zeitliche Steuerung. Der gemeinsame Puffer belegt 224 Byte RAM. Empfangs- und Sendepuffer haben zusätzlich je 224 Byte. Der vollständige Antwortframe einschließlich Tag und CR muss in den Sendepuffer passen.
 
+**Abbruch testen.** `0R9,99` absenden. Am leeren Prompt `$` drücken oder `0T` mit Enter senden. `>0T` bestätigt den Stopp. `0D` liest den letzten vollständigen Satz. Auch eine andere passende Anfrage ersetzt den Auftrag. Der XIAO hört in den Sendepausen weiter zu und wartet vor automatischen Daten mindestens 50 ms Busruhe. Siehe [ODB-Vertrag](../../../docus/protocol_contract.md#4-empfang-und-abbruch).
+
 ## Freie Aktorbefehle mit X
 
-Der Anwendung gehört der gesamte Inhalt nach `X`. In [UserX.h](UserX.h) lässt sich `handleX` ersetzen. Der [Rahmen X](../../../docus/opendomus_aktoren_kommando_x.md) prüft immer die Klasse 2. Zum Ausprobieren mit `od_term.exe 8 12` zuerst `0X,3,63` senden und anschließend mit `0X3` lesen. Der Testknoten speichert die 63 Prozent bis zur nächsten Änderung oder zum Neustart im RAM. Bei geöffnetem USB-Monitor auf COM5 und eingeschaltetem Protokoll (`v`) erscheint beim Setzen `[12345 ms] Servo 3 (simulated) set to 63%` mit aktuellem Zeitstempel. Ein Lesezugriff löst keine Stellmeldung aus. Es läuft kein Servo-Treiber. Das Beispiel ignoriert Broadcasts und liefert für andere Kanäle bei Einzeladressierung `E,2`. Unbekannte Kommandos liefern `E,1`.
+Der Anwendung gehört der gesamte Inhalt nach `X`. In [UserX.h](UserX.h) lässt sich `handleX` ersetzen. Der [Rahmen X](../../../docus/opendomus_aktoren_kommando_x.md) prüft jeden vorhandenen Tag. `handleX(bytes, payload, broadcast, out, capacity)` bestimmt die Mindestlänge pro Funktion. Die RAM-Demo akzeptiert `0XLED=1` ohne Tag und `?XServo1=63` ab `U1` Prüfbytes (ab Werk 3). `0XServo1` liest den Wert. Zum Ausprobieren mit `od_term.exe 8 12` zuerst `0X,3,63` senden und anschließend mit `0X3` lesen. Der Testknoten speichert die 63 Prozent bis zur nächsten Änderung oder zum Neustart im RAM. Bei geöffnetem USB-Monitor auf COM5 und eingeschaltetem Protokoll (`v`) erscheint beim Setzen `[12345 ms] Servo 3 (simulated) set to 63%` mit aktuellem Zeitstempel. Ein Lesezugriff löst keine Stellmeldung aus. Es läuft kein Servo-Treiber. Kanal 3 erfordert mindestens `max(2,U2)` Prüfbytes, ignoriert Broadcasts und liefert für andere Kanäle bei Einzeladressierung `E,2`. Unbekannte Kommandos liefern `E,1`.
 
 ## Schlaf und USB-Diagnose
 
@@ -92,7 +96,7 @@ Auch ein angenommenes stilles `S` und ein Scan-Treffer erscheinen auf COM5. Anfr
 
 Beim Standard-Build startet der XIAO mit simuliertem Schlaf. Hat nach fünf Sekunden kein USB-Host das Gerät konfiguriert, wechselt er in den Dauerbetrieb mit STANDBY. Für erzwungenen Dauerbetrieb auch mit angeschlossenem PC `OD_SIMULATE_SLEEP` im Sketch auf `0` setzen und neu kompilieren. Dann ist USB ab der ersten Ruhephase getrennt. Zum erneuten Flashen den Bootloader durch doppelten Reset aufrufen.
 
-Im Dauerbetrieb schaltet der Sketch bei Busruhe automatisch auf STANDBY. Der [Weckcode](BusStandby.h) lässt TX im Ruhezustand und benutzt D7/RX vorübergehend als asynchronen LOW-Interrupt. Der erste LOW-Pegel weckt den Chip. Fremde UART-Aktivität oder Störungen können deshalb ebenfalls wecken. Das Terminal sendet drei Nullbytes und lässt rund 10 ms Pause. Offene Messaufträge und Antworten verhindern den Tiefschlaf.
+Im Dauerbetrieb schaltet der Sketch bei Busruhe automatisch auf STANDBY. Der [Weckcode](BusStandby.h) lässt TX im Ruhezustand und benutzt D7/RX vorübergehend als asynchronen LOW-Interrupt. Der erste LOW-Pegel weckt den Chip. Fremde UART-Aktivität oder Störungen können deshalb ebenfalls wecken. Zum Wecken sendet das Terminal drei Nullbytes und lässt rund 10 ms Pause. Offene Messaufträge und Antworten verhindern den Tiefschlaf.
 
 Für den Einzeltest mit `t` den USB-Monitor nach der Meldung schließen. Eine Sekunde warten, dann über COM8 etwa `0I1` senden. Der XIAO beantwortet die Anfrage und meldet USB bei Busruhe wieder an. In `?` zeigt `standbyWakes` die Zahl der Weckvorgänge aus STANDBY. Im Tiefschlaf selbst ist keine USB-Ausgabe möglich.
 

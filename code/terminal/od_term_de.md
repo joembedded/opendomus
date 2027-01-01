@@ -1,6 +1,6 @@
 # OpenDomus-Terminal unter Windows
 
-**OpenDomus V0.2 · 30.12.2026** · © 2026 [OpenDomus.de](https://OpenDomus.de) · [MIT-Lizenz](../../ausgangsbasis/opendomus-od-bus/LICENSE)
+**OpenDomus V0.3 · 01.01.2027** · © 2026 [OpenDomus.de](https://OpenDomus.de) · [MIT-Lizenz](../../ausgangsbasis/opendomus-od-bus/LICENSE)
 
 ## Schnellstart an COM8
 
@@ -12,7 +12,7 @@ In PowerShell im Verzeichnis `code\terminal` starten. Andere Programme müssen d
 
 Der erste Parameter ist die Portnummer ohne `COM`. Das Terminal verwendet **9.600 Baud, 8N1** ohne Flusssteuerung. Der zweite Parameter bestimmt die Anzahl der BLAKE2s-Prüfbytes für alle gesendeten Anfragen einschließlich Scan.
 
-Vor **jeder Anfrage**, auch vor jedem einzelnen Scan-Schritt, sendet das Terminal drei Nullbytes (`00 00 00` in Hex) und lässt danach etwa 10 ms Pause bis zum `$`. Die drei Bytes brauchen bei 9.600 Baud zusammen 3,125 ms. Der Windows-Timer berücksichtigt diese Sendezeit zusätzlich zur Pause. USB-Pufferung und Systemlast können den tatsächlichen Abstand verändern. Die Weckbytes bleiben außerhalb der Prüfsumme und der Textanzeige.
+Vor regulären Anfragen und jedem einzelnen Scan-Schritt sendet das Terminal drei Nullbytes (`00 00 00` in Hex) und lässt danach etwa 10 ms Pause bis zum `$`. Die drei Bytes brauchen bei 9.600 Baud zusammen 3,125 ms. Der Windows-Timer berücksichtigt diese Sendezeit zusätzlich zur Pause. USB-Pufferung und Systemlast können den tatsächlichen Abstand verändern. Die Weckbytes bleiben außerhalb der Prüfsumme und der Textanzeige. Bei der Übernahme einer laufenden Einzelmessung mit `M` oder `R` ist das Ziel wach. Dann beginnt die Anfrage direkt mit `$`.
 
 | Aufruf | Wirkung |
 | --- | --- |
@@ -29,25 +29,27 @@ Bei aktivierter Prüfung sind gemäß [Layer 2, Abschnitt 4](../../docus/opendom
 | `?I` und Eingabetaste | Identifikation per Broadcast, nur bei höchstens einem antwortenden Knoten verwenden |
 | `3I` und Eingabetaste | Kurzadresse 3 ansprechen |
 | `#0123456789abcdefI` und Eingabetaste | Eine MAC direkt ansprechen |
+| `$` am leeren Prompt, ohne Enter | Letztes Messziel mit `T` stoppen. Nach `?S` betrifft das alle Knoten. |
+| `0T` oder `?T` mit Enter | Knoten 0 mit Bestätigung bzw. alle Knoten ohne Bestätigung stoppen |
 | Leere Eingabe | Nichts senden |
 | Rücktaste | Letztes Zeichen löschen |
 | Tab | Bisherige Liste ersetzen und Scan starten |
 | F2 | Bisher gefundene MACs erneut anzeigen |
 | Esc | Laufenden Scan abbrechen, sonst Terminal beenden |
 
-Eine Eingabe besteht aus Zieladresse, großem Kommandobuchstaben und gegebenenfalls Parametern. Maximal 1.024 druckbare ASCII-Zeichen eingeben. Das Terminal ergänzt `$`, gegebenenfalls `@` und den Base64-Tag ohne Padding sowie ein einzelnes CR. Die reservierten Zeichen `$`, `>` und `@` nicht eingeben. Die Parameter der einzelnen Kommandos prüft der Knoten.
+Nach der Zieladresse folgt ein mit einem Großbuchstaben beginnender Befehl wie `M9` oder `XServo1=63`. Maximal 1.024 druckbare ASCII-Zeichen eingeben. Das Terminal ergänzt `$`, gegebenenfalls `@` und den Base64-Tag ohne Padding sowie ein einzelnes CR. Innerhalb einer Befehlszeile sind `$`, `>` und `@` reserviert. Die Parameter der einzelnen Kommandos prüft der Knoten.
 
 Bei drei Prüfbytes sendet `?I` die Zeichenfolge `$?I@+Ey/` gefolgt von CR. Beispiel mit einem antwortenden Knoten gemäß [Identifikation](../../docus/opendomus_identifikation_kommando_i.md) und Layer 2.
 
 ```text
 od> ?I
 $?I@+Ey/  [to ?] [cmd I] [B2S 3 OK]
->3I0,Test-Sensor-ODB,V0.1@Jd2O  [from 3] [cmd I] [data 0,Test-Sensor-ODB,V0.1] [B2S 3 OK]
+>3I0,Test-Sensor-ODB,V0.1@Jd2O  [from 3] [cmd I0] [data Test-Sensor-ODB,V0.1] [B2S 3 OK]
 ```
 
 Die erste Zeile mit `$` ist das tatsächlich empfangene Echo. Auf einem leeren OD-Bus endet die Ausgabe dort. Die Zeile mit `>` stammt vom Knoten. Das Terminal zeigt beide Richtungen auch während des Tippens an. Ein neues Startzeichen verwirft einen unvollständigen Frame.
 
-Das Terminal prüft vorhandene Tags mit der empfangenen Länge. `[***B2S-ERROR***]` kennzeichnet einen fehlerhaften Tag oder einen unpassenden Prüfmodus zur letzten offenen Anfrage. Eine Antwort darf bei aktivierter Prüfung mehr Prüfbytes enthalten als die Anfrage. `[unexpected reply]` weist auf eine unpassende Kurzadresse oder ein unerwartetes Kommando hin. Fehlerhafte Frames bleiben zur Diagnose sichtbar. Bei manuellen Kommandos vor der nächsten Eingabe die Antwort abwarten, bei `M` bis zum automatischen `D` und bei `R` bis einschließlich `D0`.
+Das Terminal prüft vorhandene Tags mit der empfangenen Länge. `[***B2S-ERROR***]` kennzeichnet einen fehlerhaften Tag oder einen unpassenden Prüfmodus zur letzten offenen Anfrage. Eine Antwort darf bei aktivierter Prüfung mehr Prüfbytes enthalten als die Anfrage. `[unexpected reply]` weist auf eine unpassende Kurzadresse oder ein unerwartetes Kommando hin. Fehlerhafte Frames bleiben zur Diagnose sichtbar. Eine neue Eingabe kann während des Empfangs vorgemerkt werden.
 
 ## Messkommandos am XIAO ausprobieren
 
@@ -76,15 +78,21 @@ Bei `M`, `R` und `S` wählt die Ziffer nach dem Buchstaben eines von zehn [Messp
 | `0D` oder `0D0` | Den zuletzt abgeschlossenen Datensatz lesen, unabhängig vom Programm. Es gibt nur einen Puffer für bis zu zehn Werte. `0D1` bis `0D9` liefern `>0E,2`. |
 | `0R,2`, `0R0,2` bis `0R9,2` | Drei Messungen. Einmal `W`, danach `D2`, `D1` und `D0`. Auch `0R9,2` beginnt mit `W`. |
 
-**Stille Messung ausprobieren.** `0S2` eingeben, etwa eine Sekunde warten, dann `0D0` eingeben. Mit `?S2` starten alle angeschlossenen Knoten gleichzeitig. Anschließend jeden Knoten einzeln abfragen. `E,21` bedeutet, dass die Messung noch läuft. `E,20` bedeutet, dass seit dem Neustart noch kein Ergebnis vorliegt.
+**Stille Messung ausprobieren.** `0S2` eingeben, etwa eine Sekunde warten, dann `0D0` eingeben. Mit `?S2` starten alle angeschlossenen Knoten gleichzeitig. Anschließend jeden Knoten einzeln abfragen. Eine zu frühe Abfrage bricht die Messung ab und liest den vorigen Satz. `E,20` bedeutet, dass seit dem Neustart noch kein Ergebnis vorliegt.
 
 **Messreihe ausprobieren.** Bei `0R2,2` wählt die erste 2 das Programm. Die Zahl nach dem Komma gibt die zusätzlichen Wiederholungen an (0 bis 65535). Während der Serie zählt der Knoten die verbleibenden Messungen bis `D0` herunter. Danach liest `0D0` den letzten Satz der Serie. Jede abgeschlossene Messung überschreibt den Puffer, auch beim Programmwechsel. Zum schnellen Vergleich erzeugt `0R9,4` fünf Datensätze mit jeweils etwa 100 ms Messzeit.
 
-Das Terminal prüft die Adressierung, die Prüflängen und die Reihenfolge der Antworten. Während einer automatischen Ausgabe sperrt es neue Anfragen und Scans. Es wartet auf die erste Antwort bis zu 300 ms zuzüglich 500 ms Reserve und nach `W` jeweils die Messdauer zuzüglich 500 ms. Bei Zeitüberschreitung wird die Sperre aufgehoben. Vor dem erneuten Senden auf Busruhe achten.
+Das Terminal prüft die Adressierung, die Prüflängen und die Reihenfolge der Antworten. Während `M` oder `R` darf eine Anfrage an dasselbe Ziel oder ein Broadcast die Messung ersetzen. Für einen Scan oder ein anderes Einzelziel zuerst stoppen. Es wartet auf die erste Antwort bis zu 300 ms zuzüglich 500 ms Reserve und nach `W` jeweils die Messdauer zuzüglich 500 ms. Bei Zeitüberschreitung wird die Sperre aufgehoben. Vor dem erneuten Senden auf Busruhe achten.
+
+### Laufende Ausgabe stoppen
+
+`0R9,99` absenden. Am leeren Prompt **`$` drücken**, ohne Enter. Das Terminal merkt sich das ursprüngliche Ziel einschließlich einer direkten MAC-Adresse und sendet im nächsten passenden Fenster `0T` bzw. den entsprechenden MAC-Befehl. `>0T` bestätigt den Stopp. Auch `0I2` oder `0D` lösen die Serie ab. Bei `0D` erhältst du den letzten vollständig gemessenen Satz. Ein einzelnes `$` auf dem Draht ist lediglich der Beginn eines neuen Frames.
+
+Das Terminal wartet mindestens 16 ms ab beobachteter Busaktivität. Bei laufendem Empfang, ausstehendem Echo oder einem bevorstehenden Datenframe wartet es weiter. Zwischen `W` und den folgenden Datenframes hat der Master mindestens 30 ms Vorrang, beim XIAO 50 ms. Die genauen Fenster stehen im [Vertrag](../../docus/protocol_contract.md#3-timing-und-buszugriff).
 
 ## Einstellungen und Aktoren
 
-Mit `od_term.exe 8 12` sind bei Werkseinstellungen auch die folgenden Beispiele möglich. Für die [User-Parameter](../../docus/opendomus_user_einstellungen_kommando_u.md) und Aktorbefehle prüft der Knoten den bisherigen Wert von `U2`.
+Mit `od_term.exe 8 12` sind bei Werkseinstellungen auch die folgenden Beispiele möglich. Für die [User-Parameter](../../docus/opendomus_user_einstellungen_kommando_u.md) und den Demo-Kanal 3 gilt `U2`. Für `X` entscheidet die Anwendung je Befehl. Mit `od_term.exe 8 0` funktioniert `0XLED=1` ohne Prüffeld. Mit `od_term.exe 8 3` setzt `?XServo1=63` still den simulierten Servo 1. `0XServo1` liest ihn zurück.
 
 | Eingabe | Verhalten |
 | --- | --- |
@@ -93,11 +101,11 @@ Mit `od_term.exe 8 12` sind bei Werkseinstellungen auch die folgenden Beispiele 
 
 ## Fehlerantworten
 
-Das Terminal zeigt neben dem unveränderten Frame eine englische Erklärung der [Fehlernummern](../../docus/opendomus_protokollspezifikation_layer_2_framing_timing.md). `>0E,1` meldet einen erreichbaren Knoten, der das Kommando nicht kennt. `>0E,2` bedeutet, dass der Knoten die angeforderte Funktion oder den Index nicht unterstützt. Bei `>0E,20` gibt es das Register, es enthält aber noch keinen Wert. `>0E,11` weist auf zu wenige Prüfbytes hin. In der Werkseinstellung sind es mindestens 3 für Messungen und 12 für `U` und `X`.
+Das Terminal zeigt neben dem unveränderten Frame eine englische Erklärung der [Fehlernummern](../../docus/opendomus_protokollspezifikation_layer_2_framing_timing.md). `>0E,1` meldet einen erreichbaren Knoten, der das Kommando nicht kennt. `>0E,2` bedeutet, dass der Knoten die angeforderte Funktion oder den Index nicht unterstützt. Bei `>0E,20` gibt es das Register, es enthält aber noch keinen Wert. `>0E,11` weist auf zu wenige Prüfbytes hin. In der Werkseinstellung sind es mindestens 3 für Messungen und 12 für `U`. Bei `X` gelten die Regeln des Handlers.
 
 ## Echo bei manuellen Kommandos
 
-Nach dem Senden prüft das Terminal zuerst das Echo der drei Nullbytes, danach jedes Byte vom `$` über das optionale Prüffeld bis einschließlich CR. Währenddessen kann man weitertippen. Zum erneuten Senden oder Starten eines Scans muss die Echoprüfung abgeschlossen sein.
+Nach dem Senden prüft das Terminal zuerst das Echo der gegebenenfalls gesendeten drei Nullbytes, danach jedes Byte vom `$` über das optionale Prüffeld bis einschließlich CR. Währenddessen kann man weitertippen. Zum erneuten Senden oder Starten eines Scans muss die Echoprüfung abgeschlossen sein.
 
 | Meldung | Bedeutung |
 | --- | --- |

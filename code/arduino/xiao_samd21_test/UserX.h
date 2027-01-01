@@ -3,6 +3,7 @@
 #include "Settings.h"
 #include "UserLog.h"
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 inline void beginActuators() {
@@ -14,27 +15,50 @@ inline void setServo(unsigned percent) {
     logEvent("Servo 3 (simulated) set to %u%%", percent);
 }
 
-// Replace this function to define your own X protocol. The bus layer checks
-// U2 before calling it. Return zero for success or a positive OD error code.
-inline unsigned handleX(const char *payload, bool broadcast, char *out, size_t capacity) {
-    // RAM-only servo example. No GPIO or PWM is enabled.
-    static unsigned percent = 0;
-    if (broadcast) return 1;
-    if (*payload == ',' || *payload == ' ') ++payload;
-    if (*payload < '0' || *payload > '9') return 1;
-    if (*payload != '3' || (payload[1] && payload[1] != ',')) return 2;
-
-    unsigned next = percent;
-    if (payload[1] == ',') {
-        int value = decimal(payload + 2, 100);
-        if (value < 0) return 12;
-        next = unsigned(value);
+// Return 0 for an X reply, XSilent for no reply, or an OD error number.
+// bytes is zero without a tag. Any supplied tag has already been verified.
+constexpr unsigned XSilent = ~0u;
+inline unsigned handleX(size_t bytes, const char *payload, bool broadcast,
+                        char *out, size_t capacity) {
+    // All three examples are RAM-only. Check each policy before any action.
+    static unsigned led = 0, servo1 = 0, servo3 = 0;
+    const char *value = nullptr;
+    const char *prefix;
+    unsigned *state;
+    unsigned maximum = 100;
+    if (!strncmp(payload, "LED", 3)) {
+        prefix = "LED=";
+        state = &led;
+        maximum = 1;
+        payload += 3;
+    } else if (!strncmp(payload, "Servo1", 6)) {
+        if (bytes < size_t(atoi(settings.read(1)))) return 11;
+        prefix = "Servo1=";
+        state = &servo1;
+        payload += 6;
+    } else {
+        // Preserve the original protected channel 3 and its short syntax.
+        if (broadcast) return 1;
+        if (*payload == ',' || *payload == ' ') ++payload;
+        if (*payload < '0' || *payload > '9') return 1;
+        if (*payload != '3' || (payload[1] && payload[1] != ',')) return 2;
+        if (!bytes || bytes < size_t(atoi(settings.read(2)))) return 11;
+        prefix = ",3,";
+        state = &servo3;
+        ++payload;
     }
-    int length = snprintf(out, capacity, ",3,%u", next);
+    if (*payload) {
+        if (*payload != (state == &servo3 ? ',' : '=')) return 12;
+        value = payload + 1;
+    }
+    int next = value ? decimal(value, maximum) : int(*state);
+    if (next < 0) return 12;
+    int length = snprintf(out, capacity, "%s%d", prefix, next);
     if (length < 0 || size_t(length) >= capacity) return 12;
-    if (payload[1] == ',') {
-        setServo(next);
-        percent = next;
+    if (value) {
+        *state = unsigned(next);
+        if (state == &servo3) setServo(*state);
+        else logEvent("%s%d (simulated, B2S %u)", prefix, next, unsigned(bytes));
     }
-    return 0;
+    return broadcast ? XSilent : 0;
 }

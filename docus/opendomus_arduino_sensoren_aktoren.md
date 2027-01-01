@@ -1,10 +1,10 @@
 # Eigene Sensoren und Aktoren am OpenDomus-XIAO
 
-**OpenDomus V0.2 · 30.12.2026** · © 2026 [OpenDomus.de](https://OpenDomus.de) · [MIT-Lizenz](../ausgangsbasis/opendomus-od-bus/LICENSE)
+**OpenDomus V0.3 · 01.01.2027** · © 2026 [OpenDomus.de](https://OpenDomus.de) · [MIT-Lizenz](../ausgangsbasis/opendomus-od-bus/LICENSE)
 
 [Einführung](der_opendomus_bus_einleitung_motivation.md) · [Messkommandos](opendomus_mess_kommandos_mrsd.md) · [Aktoren](opendomus_aktoren_kommando_x.md) · [USB-Tasten](../code/arduino/xiao_samd21_test/README.md#schlaf-und-usb-diagnose)
 
-Der [Test-Sketch](../code/arduino/xiao_samd21_test/README.md) läuft zunächst ohne externe Bauteile. Er erzeugt acht Testwerte pro Messung und merkt sich die Sollposition eines simulierten Servos. Du kannst damit zuerst den ganzen Weg vom Terminal bis zur Anwendung ausprobieren.
+Der [Test-Sketch](../code/arduino/xiao_samd21_test/README.md) läuft zunächst ohne externe Bauteile. Er erzeugt acht Testwerte pro Messung und speichert die Zustände einer simulierten LED und zweier simulierter Servos im RAM. Du kannst damit zuerst den ganzen Weg vom Terminal bis zur Anwendung ausprobieren.
 
 ## 1. In zwei Fenstern ausprobieren
 
@@ -14,7 +14,7 @@ Der [Test-Sketch](../code/arduino/xiao_samd21_test/README.md) läuft zunächst o
 .\code\terminal\od_term.exe 8 12
 ```
 
-COM5 und COM8 sind die Anschlüsse des Testaufbaus. Passe sie bei Bedarf an. Die `8` steht für COM8. Die `12` wählt zwölf Prüfbytes. Damit erfüllt das Terminal ab Werk sowohl Klasse 1 (`U1=3`) als auch Klasse 2 (`U2=12`). Die erste `0` in jeder Eingabe ist die Kurzadresse. Gib am Prompt `od>` jede Zeile einzeln ein und drücke Enter. Die Beispiele für COM8 zeigen den Inhalt vor `@`. Das Terminal ergänzt den Tag und CR.
+COM5 und COM8 sind die Anschlüsse des Testaufbaus. Passe sie bei Bedarf an. Die `8` steht für COM8. Die `12` wählt zwölf Prüfbytes. Damit erfüllt das Terminal ab Werk sowohl Klasse 1 (`U1=3`) als auch Klasse 2 (`U2=12`). Die erste `0` in jeder Eingabe ist die Kurzadresse. Gib am Prompt `od>` jede Zeile einzeln ein und drücke Enter. Die Beispiele für COM8 zeigen den Inhalt vor `@`. Das Terminal ergänzt `$`, den Tag und CR. Warte bei `0M9` die automatische Antwort ab, bevor du den nächsten Befehl sendest.
 
 | Eingabe auf COM8 | Was du beobachten kannst |
 | --- | --- |
@@ -32,7 +32,7 @@ Auszug aus der USB-Ausgabe nach dem ersten Befehl, mit Zeit seit dem Start.
 [12345 ms] Servo 3 (simulated) set to 63%
 ```
 
-Vergleiche die Zeile hinter `RX` mit dem Echo im OD-Terminal. Sie zeigt die angenommene Anfrage einschließlich Adresse und Prüfsumme. Die zweite Zeile bestätigt den angenommenen Sollwert. Mit `c` kannst du die RX-Zeilen unabhängig von den übrigen Meldungen umschalten. Auch stille Messungen wie `0S2` erscheinen auf COM5. Abgewiesene Anfragen erzeugen keine RX-Zeile. Das Testboard gibt kein PWM-Signal aus. Bei aktivem Protokoll siehst du auch die Schlaf- und Weckzeiten. Mit `v` schaltest du das gesamte Protokoll wieder aus. Öffne den Monitor **vor** dem Test. Im Dauerbetrieb mit abgetrenntem USB gibt es keine USB-Ausgabe.
+Vergleiche die Zeile hinter `RX` mit dem Echo im OD-Terminal. Sie zeigt die angenommene Anfrage einschließlich Adresse und Prüfsumme. Die zweite Zeile bestätigt den angenommenen Sollwert. Mit `c` kannst du die RX-Zeilen unabhängig von den übrigen Meldungen umschalten. Auch stille Messungen wie `0S2` erscheinen auf COM5. Abgewiesene Anfragen erzeugen keine RX-Zeile. Das Testboard gibt kein PWM-Signal aus. Bei aktivem Protokoll siehst du auch die Übergänge zwischen Wachzustand und Ruhe. Bei angeschlossenem USB simuliert der Sketch den Schlaf standardmäßig. Die Zeitstempel erfassen nur die Laufzeit der Systemuhr. Mit `v` schaltest du das gesamte Protokoll wieder aus. Öffne den Monitor **vor** dem Test. Im Dauerbetrieb mit abgetrenntem USB gibt es keine USB-Ausgabe.
 
 ## 2. Einen Eingang auswählen
 
@@ -56,6 +56,12 @@ Jede fallende Flanke am Eingang D2 erhöht den Zähler. Der Interrupt zählt auc
 
 Der 32-Bit-Zähler beginnt nach Reset und nach Überlauf bei null. Für reproduzierbare Zählungen ein entprelltes Signal verwenden. Das Beispiel hält die CPU wach, weil der normale Tiefschlaf nur den OD-Bus überwacht. Bei `OD_COUNTER 1` meldet `?` daher `sleep=awake`. Für präzise, schnelle Impulse ist ein Hardwarezähler geeigneter. Andere Treiber können Interrupts kurz sperren.
 
+### Energiebedarf und lokale Auswertung
+
+Der Zähler zeigt das Prinzip der [Verarbeitung vor Ort](der_opendomus_bus_einleitung_motivation.md#schlafen-messen-und-vor-ort-rechnen). Auf dem Bus genügt eine Abfrage des Zählerstands, auch wenn seit der letzten Anfrage viele Impulse eingegangen sind. Ein `0T` beendet einen laufenden Messauftrag. Der lokale Impulszähler zählt weiter.
+
+Für einen batteriebetriebenen Knoten sind zwei Fragen getrennt zu prüfen. Kann der Zähler auch bei schlafender CPU jede Flanke erfassen? Kann der Bus den Knoten rechtzeitig vor `$` wecken? Der XIAO-Sketch nutzt im STANDBY nur D7 als Weckquelle. Ein lokaler Zeitgeber für regelmäßige Statistikberechnungen würde eine zusätzliche Weckquelle und eine im Schlaf laufende Zeitbasis erfordern.
+
 ### Einen Dallas DS18B20 anschließen
 
 Installiere für dieses Beispiel die beiden Arduino-Bibliotheken. Die folgenden Versionen wurden gemeinsam für den XIAO kompiliert.
@@ -70,14 +76,14 @@ Der Sketch merkt sich beim Start die Adresse des ersten Sensors. `0M3` startet d
 
 ## 3. Ein eigenes Messprogramm ergänzen
 
-Für ein neues Programm brauchst du nur [UserSensors.h](../code/arduino/xiao_samd21_test/UserSensors.h). Der Sketch ruft `begin()` einmal beim Hochfahren auf. Er fragt `plan()` einmal pro Messauftrag ab. Bei `R` gelten Feldzahl und Wartezeit für die gesamte Serie. `start()` und `finish()` laufen für jede einzelne Messung.
+Für ein neues Programm brauchst du nur [UserSensors.h](../code/arduino/xiao_samd21_test/UserSensors.h). Der Sketch ruft `begin()` einmal beim Hochfahren auf. Mit `plan()` fragt er einmal pro Auftrag die Feldzahl und die Messdauer ab. Bei `R` gelten diese Angaben für jede Messung der Serie. `start()` beginnt jede einzelne Wandlung. Nur bei Abschluss ruft der Sketch `finish()` auf. Bei einem [Abbruch](protocol_contract.md#4-empfang-und-abbruch) kann der nächste Auftrag beginnen, während der externe Sensor noch arbeitet. Berücksichtige diesen Fall in deinem Treiber.
 
 | Funktion | Deine Aufgabe |
 | --- | --- |
 | `begin()` | Pins und Bibliotheken einmal einrichten. Die [U-Parameter](opendomus_user_einstellungen_kommando_u.md) sind bereits geladen. |
 | `plan(program)` | Anzahl der Felder und ungefähre Wartezeit in Millisekunden zurückgeben. `{0, 0}` kennzeichnet ein nicht unterstütztes Programm. |
 | `start(program)` | Bei langsamen Sensoren die Wandlung starten und sofort zurückkehren. Bei direkt lesbaren Werten ist hier nichts nötig. |
-| `finish(program, out)` | Nach der Wartezeit genau die angekündigten Werte in der gewünschten Reihenfolge ausgeben. |
+| `finish(program, out)` | Nach Ablauf der Wartezeit bei Abschluss genau die angekündigten Werte in der gewünschten Reihenfolge ausgeben. |
 
 **Beispiel für Programm 4 ohne zusätzliche Hardware.** Gib die bisherige Laufzeit der Systemuhr in Sekunden aus. Füge in `plan()` vor dem abschließenden `return` diese Zeile ein.
 
@@ -94,7 +100,7 @@ if (program == 4) {
 }
 ```
 
-Nach dem Hochladen liefert `0M4` beispielsweise `>0D,42`. `0D0` liest den Wert erneut. `millis()` erfasst bei angehaltenem Systemtakt keine Schlafzeit. Für einen eigenen Messwert kannst du an derselben Stelle eine Variable oder einen Sensor auslesen.
+Die 10 ms in `plan()` sind die Messdauer. Vor der automatischen Ausgabe wartet der XIAO mindestens 50 ms Busruhe ab. Nach dem Hochladen liefert `0M4` beispielsweise `>0D,42`. `0D0` liest den Wert erneut. `millis()` erfasst bei angehaltenem Systemtakt keine Schlafzeit. Für einen eigenen Messwert kannst du an derselben Stelle eine Variable oder einen Sensor auslesen.
 
 | Aufruf in `finish()` | Inhalt eines Feldes |
 | --- | --- |
@@ -104,9 +110,9 @@ Nach dem Hochladen liefert `0M4` beispielsweise `>0D,42`. `0D0` liest den Wert e
 | `out.text("ErrSensor")` | Anwendungsfehler eines einzelnen Sensors |
 | `out.text("")` | Leeres Feld |
 
-Ein Aufruf ergibt ein Feld. Der Sketch ergänzt Kommas, Adresse, Prüfsumme und Zeilenende. Zulässig sind ein bis zehn Felder und zusammen höchstens 188 ASCII-Zeichen einschließlich der Trennkommas. Innerhalb eines Feldes sind `,`, `$`, `>`, `@` und Steuerzeichen ausgeschlossen. Bei einer falschen Feldzahl, ungültigem Text oder Überlänge ersetzt der Sketch alle angekündigten Felder durch `Err`. So bleibt der Datensatz vollständig.
+Ein Aufruf ergibt ein Feld. Bei der Ausgabe ergänzt der Sketch Kommas, Adresse, gegebenenfalls die Prüfsumme und CR. Zulässig sind ein bis zehn Felder und zusammen höchstens 188 ASCII-Zeichen einschließlich der Trennkommas. Innerhalb eines Feldes sind `,`, `$`, `>`, `@` und Steuerzeichen ausgeschlossen. Bei einer falschen Feldzahl, ungültigem Text oder Überlänge ersetzt der Sketch alle angekündigten Felder durch `Err`. So bleibt der Datensatz vollständig.
 
-Alle Programme teilen sich **einen flüchtigen Messwertpuffer**. `D` und `D0` lesen den letzten fertigen Satz. Beim Einzelabruf während einer laufenden Messung meldet der XIAO `E,21`, im Leerlauf vor dem ersten Ergebnis `E,20`. `R2,2` misst dreimal und liefert `D2`, `D1` und `D0` als Countdown. Einzelheiten stehen bei den [Messkommandos](opendomus_mess_kommandos_mrsd.md).
+Alle Programme teilen sich **einen flüchtigen Messwertpuffer**. `D` und `D0` lesen den letzten fertigen Satz. Ein Einzelabruf bricht eine laufende Messung ab und liefert den vorherigen Datensatz oder vor dem ersten Ergebnis `E,20`. `R2,2` misst dreimal und liefert `D2`, `D1` und `D0` als Countdown. Einzelheiten stehen bei den [Messkommandos](opendomus_mess_kommandos_mrsd.md).
 
 ## 4. Einen Aktor einbinden
 
@@ -134,10 +140,10 @@ inline void setServo(unsigned percent) {
 }
 ```
 
-Nach dem Hochladen schaltet `0X,3,63` die LED ein und `0X,3,20` sie aus. `0X3` liefert danach den letzten Sollwert `20`. Der Schwellwert liegt bei 50 Prozent.
+Nach dem Hochladen schaltet `0X,3,63` die LED ein und `0X,3,20` sie aus. `0X3` liefert danach den letzten Sollwert `20`. Der Schwellwert liegt bei 50 Prozent. Dieser Umbau verwendet die Prüflänge von Kanal 3. Der unabhängige Befehl `XLED` ändert weiterhin nur den simulierten Zustand im RAM.
 
 ### Eigene Befehle und längere Aktionen
 
-Für ein eigenes Befehlsformat kannst du `handleX()` ersetzen. Der Bus prüft vorher die Adresse und die Prüfbytes der Klasse 2. Entscheide ausdrücklich über Broadcasts und prüfe alle Parameter vor der Aktion. Schreibe bei Erfolg nur den Inhalt hinter `X` in `out` und gib `0` zurück. Bei Fehlern gib die [Fehlernummer](opendomus_protokollspezifikation_layer_2_framing_timing.md#fehlerframe-für-alle-knotentypen) zurück. Die Demo ignoriert Broadcasts und bestätigt nur Einzelanfragen.
+Für ein eigenes Befehlsformat kannst du `handleX()` ersetzen. Der Bus prüft vorher die Adresse und einen vorhandenen Tag. `handleX(bytes, payload, broadcast, out, capacity)` prüft die erforderliche Bytezahl für jede Funktion selbst. Für `XLED` genügen null Bytes. `XServo1` nutzt `U1` und Kanal 3 verlangt mindestens `max(2, U2)` Prüfbytes. Entscheide ausdrücklich über Broadcasts und prüfe alle Parameter vor der Aktion. Schreibe bei Erfolg nur den Inhalt hinter `X` in `out` und gib `0` zurück. Bei Fehlern gib die [Fehlernummer](opendomus_protokollspezifikation_layer_2_framing_timing.md#fehlerframe-für-alle-knotentypen) zurück. `XSilent` unterdrückt eine Antwort. Die Demo akzeptiert Broadcasts für LED und Servo 1 und bestätigt nur Einzelanfragen.
 
 **Kurze Aufrufe halten den Bus ansprechbar.** Vermeide `delay()`, Warteschleifen und USB-Ausgaben in Interrupts. Bei `log=on` merkt sich `logEvent()` im Hauptprogramm die jüngste Meldung mit bis zu 47 Zeichen und gibt sie in einer Buspause aus. Mehrere Meldungen vor derselben Pause überschreiben einander. Wenn ein Treiber dauerhaft einen laufenden Takt benötigt, muss `UserSensors::needsClock()` für diese Zeit `true` liefern. Prüfe das insbesondere vor dem Einsatz eines echten Servos.

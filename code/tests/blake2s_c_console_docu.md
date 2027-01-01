@@ -1,6 +1,6 @@
 # OpenDomus BLAKE2s console
 
-**OpenDomus V0.2 · 30.12.2026** · © 2026 [OpenDomus.de](https://OpenDomus.de) · [MIT License](../../ausgangsbasis/opendomus-od-bus/LICENSE)
+**OpenDomus V0.3 · 01.01.2027** · © 2026 [OpenDomus.de](https://OpenDomus.de) · [MIT License](../../ausgangsbasis/opendomus-od-bus/LICENSE)
 
 [blake2s_console.c](blake2s_console.c) computes an unkeyed [BLAKE2s digest](https://www.rfc-editor.org/rfc/rfc7693) using only the C17 standard library. Run the following commands from `code/tests`.
 

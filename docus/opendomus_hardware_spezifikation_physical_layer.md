@@ -1,10 +1,10 @@
 # OpenDomus (OD-Bus) – Hardware-Spezifikation (Physical Layer)
 
-**OpenDomus V0.2 · 30.12.2026** · © 2026 [OpenDomus.de](https://OpenDomus.de) · [MIT-Lizenz](../ausgangsbasis/opendomus-od-bus/LICENSE)
+**OpenDomus V0.3 · 01.01.2027** · © 2026 [OpenDomus.de](https://OpenDomus.de) · [MIT-Lizenz](../ausgangsbasis/opendomus-od-bus/LICENSE)
 
 [Einführung](der_opendomus_bus_einleitung_motivation.md) · [Layer-2-Spezifikation](opendomus_protokollspezifikation_layer_2_framing_timing.md) · [XIAO-Platine Rev. 1.4](../kicad/od_xiao_samd21/README.md)
 
-**9.600 Baud bei 8N1 sind der reguläre Startwert.** Die Angaben zu den Bustreibern und erreichbaren Leitungslängen sind bewusst vorsichtig gewählt. Bei langen Leitungen kann die Busspannung nach dem Abschalten des Senders so langsam fallen, dass der Empfänger beim nächsten Bit noch keinen sicheren LOW-Pegel erkennt. Kabeltyp, Verzweigungen, Teilnehmerzahl und Pull-down beeinflussen diesen Verlauf.
+**Das [ODB-Standardprofil V0.3](protocol_contract.md#1-leitung) verwendet 9.600 Baud bei 8N1.** Die Angaben zu den Bustreibern und erreichbaren Leitungslängen sind bewusst vorsichtig gewählt. Bei langen Leitungen kann die Busspannung nach dem Abschalten des Senders so langsam fallen, dass der Empfänger beim nächsten Bit noch keinen sicheren LOW-Pegel erkennt. Kabeltyp, Verzweigungen, Teilnehmerzahl und Pull-down beeinflussen diesen Verlauf.
 
 Für die Auslegung sind die Pegelbänder in Abschnitt 3 und das gemeinsame Sendeverhalten in Abschnitt 4 maßgeblich. Die Schaltungen und Reichweiten sind Beispiele für konkrete Betriebsbedingungen. Abschnitt 6 beschreibt die Prüfung am eigenen Aufbau.
 
@@ -15,13 +15,13 @@ Der OpenDomus-Bus (OD-Bus) ist ein **Eindraht-Halbduplex-Multidrop-Bus** nach de
 | Parameter | Spezifikation |
 | :--- | :--- |
 | **Übertragungsart** | Asynchroner Standard-UART, Halbduplex (Eindraht + GND + optional $V_\text{SUP}$) |
-| **Start- und Standardbaudrate** | **9.600 Baud, 8N1** beim XIAO und im Windows-Terminal |
-| **Höhere Baudraten** | Beispielsweise **38.400 Baud** bei geringer Buskapazität. Ein [Kommando zur Umschaltung](der_opendomus_bus_einleitung_motivation.md#ausblick-auf-höhere-baudraten-und-binärblöcke) ist für eine spätere Version geplant. Die [Zeiten des Bus-Scans](opendomus_busscan_arbitrierung.md) gelten nur bei 9.600 Baud. |
+| **Standardbaudrate** | **9.600 Baud, 8N1** ohne Flusssteuerung |
+| **Höhere Baudraten** | **38.400 Baud** sind hier ein Rechenbeispiel für geringe Buskapazität. Ein [Kommando zur Umschaltung](der_opendomus_bus_einleitung_motivation.md#ausblick-auf-höhere-baudraten-und-binärblöcke) ist für eine spätere Version geplant. Die [Zeiten des Bus-Scans](opendomus_busscan_arbitrierung.md) gelten nur bei 9.600 Baud. |
 | **Topologie** | **Linie, Stern, Baum** oder Mischformen |
 | **Leitungslänge** | ca. **50–100 m** Gesamtlänge (abhängig von Kabel- und Knotenkapazität) |
 | **Terminierung** | Kein Abschluss mit dem Wellenwiderstand der Leitung. Genau **ein zentraler Pull-Down-Widerstand ($R_\text{PD}$)** im Bus erforderlich |
 | **Adressierung** | Kurzadressen `0` bis `255` (Werkseinstellung `0`), direkte MAC-Adresse mit `#` und Broadcast mit `?`. Die elektrische Belastung begrenzt die tatsächliche Knotenzahl. |
-| **Mehrere Master** | Die Software muss den Buszugriff koordinieren. Nur ein Master erhält den zentralen Pull-down. |
+| **Mehrere Master** | Genau ein Master ist aktiv. Die Master koordinieren ihren Zugriff außerhalb von ODB. Es gibt genau einen zentralen Pull-down. |
 
 ---
 
@@ -58,7 +58,7 @@ Da der Bus nicht hochfrequent terminiert werden muss, sind freie Mischtopologien
 
 ## 3. Pegelbänder auf der Datenleitung
 
-Maßgeblich ist die Spannung **am ODB-Anschluss des jeweiligen Empfängers gegen dessen lokale Masse zum Abtastzeitpunkt**. Für gemeinsam einsetzbare Knoten gelten die folgenden Richtwerte. Die elektrische Leitung ist gegenüber dem UART invertiert.
+Maßgeblich ist die Spannung **am ODB-Anschluss des jeweiligen Empfängers gegen dessen lokale Masse zum Abtastzeitpunkt**. Für das Standardprofil gelten die folgenden Pegelbänder. Die elektrische Leitung ist gegenüber dem UART invertiert.
 
 | Spannung an ODB | Elektrischer Buszustand | UART nach Invertierung | Verwendung |
 | --- | --- | --- | --- |
@@ -86,9 +86,15 @@ Die optionale Versorgungsader (`V_SUP`, je nach Schaltplan auch `VSUP`, `V_BUS` 
 
 Für Wired-OR treibt ein aktiver Sender ODB in Richtung HIGH. Für eine elektrische 0 gibt er die Leitung frei. Der zentrale Pull-down stellt dann den Ruhepegel her, sobald kein anderer Sender mehr aktiv ist. So dürfen mehrere Knoten gleichzeitig einen Suchpuls erzeugen. Auch bei abgeschalteter Versorgung dürfen einzelne Knoten die Leitung nicht blockieren oder über sie ungewollt versorgt werden.
 
+### Empfang im Schlaf
+
+Auch wenn die CPU schläft, muss die erste Weckflanke an einer aktiven Weckquelle ankommen. Bei ODB steigt dazu die Datenleitung auf HIGH, der invertierte UART-Eingang geht auf LOW. Der Referenzknoten nutzt dafür D7. Eine abgeschaltete Busversorgung kann diese Funktion nur erhalten, wenn der Knoten und seine Empfangsstufe anderweitig versorgt bleiben.
+
+Für die Energiebilanz zählen auch der Ruhestrom von Regler und Empfangsstufe sowie Aufwachvorgänge durch fremde Frames. Die [Weckfolge](opendomus_protokollspezifikation_layer_2_framing_timing.md#wecken) muss zum langsamsten angesprochenen Empfänger passen.
+
 ### Schaltungsbeispiele
 
-Die folgenden Entwürfe zeigen mögliche Umsetzungen. Bauteile, Widerstandswerte und Versorgungsspannen sind Beispiele. Die älteren Referenzen in `ausgangsbasis` dienen nur der elektrischen Auslegung. In V0.2 erfolgt der Bus-Scan mit `A` und die stille Messung mit `S`. Für das Protokoll zählen das Verhalten an ODB und die zeitgerechte Erkennung der Bits.
+Die folgenden Entwürfe zeigen mögliche Umsetzungen. Bauteile, Widerstandswerte und Versorgungsspannen sind Beispiele. Die älteren Referenzen in `ausgangsbasis` dienen nur der elektrischen Auslegung. In V0.3 erfolgt der Bus-Scan mit `A` und die stille Messung mit `S`. Für das Protokoll zählen das Verhalten an ODB und die zeitgerechte Erkennung der Bits.
 
 | Variante | Funktionsweise | Worauf es ankommt |
 | --- | --- | --- |
@@ -126,7 +132,7 @@ Die Empfangseingänge liegen parallel. Die diskrete Referenz sieht möglichst ho
 
 Ein einziger Widerstand `R_PD` entlädt die Leitung, wenn alle Sender sie freigeben. Ein kleinerer Widerstand beschleunigt die fallende Flanke, belastet aber den aktiven Sender stärker.
 
-Die Hardware-Referenz rechnet mit 6 V Treiberversorgung, etwa 100 pF/m Kabelkapazität und 470 Ω Sendewiderstand für eigene Knoten. Daraus ergeben sich die folgenden Richtwerte für die maximale Baudrate. Die Tabelle beschreibt die elektrische Auslegung der Referenzschaltung. Sie enthält weder gemessene Reichweiten der XIAO-Platine noch eine Liste der in V0.2 per Kommando wählbaren Baudraten.
+Die Hardware-Referenz rechnet mit 6 V Treiberversorgung, etwa 100 pF/m Kabelkapazität und 470 Ω Sendewiderstand für eigene Knoten. Daraus ergeben sich die folgenden Richtwerte für die maximale Baudrate. Die Tabelle beschreibt die elektrische Auslegung der Referenzschaltung. Sie enthält weder gemessene Reichweiten der XIAO-Platine noch eine Liste der in V0.3 per Kommando wählbaren Baudraten.
 
 | `R_PD` | 10 m | 50 m | 100 m |
 | --- | ---: | ---: | ---: |
@@ -144,4 +150,5 @@ Das LTspice-Modell enthält einen Temperaturdurchlauf bei −40 °C, 25 °C und 
 1. **Ruhezustand prüfen.** Bei freigegebenen Sendern ODB gegen die lokale Masse messen. Die Leitung soll nahe 0 V liegen. Bei schaltbarer Versorgung auch das Ein- und Ausschalten prüfen.
 2. **Pegel unter Last messen.** Master und Knoten abwechselnd senden lassen. Bei minimaler Versorgung und größter Last den niedrigsten HIGH-Pegel am ungünstigsten Empfänger prüfen. Bei maximaler Versorgung und geringer Last den höchsten Pegel prüfen, auch bei gemeinsamen Suchpulsen.
 3. **Flanken prüfen.** Mit wechselnden Bits (z. B. `0x55`) TX, ODB und RX vergleichen. Bei 9.600 Baud dauert ein Bit rund 104 µs, bei 38.400 Baud rund 26 µs. Prüfen, ob ODB zum jeweiligen Abtastzeitpunkt im richtigen Band liegt. Besonders auf die fallende Flanke bei hoher Kabelkapazität und geringer Last achten.
-4. **Betriebsbereich festhalten.** Versorgung, Temperatur, Kabeltyp, Gesamtlänge, Knotenzahl, Pull-down, Baudrate und gemessene Pegel dokumentieren. Abweichende Pegelbänder zusammen mit den dafür geprüften Knoten angeben.
+4. **Aufwachen prüfen.** Den Knoten in den vorgesehenen Schlafzustand gehen lassen. Die Zeit von der ersten Weckflanke bis zur Empfangsbereitschaft messen. Prüfen, ob der Knoten das `$` und die vollständige Adresse nach der kürzesten vorgesehenen Weckfolge zuverlässig empfängt. Den Strom über einen ganzen Zyklus aus Schlafen, Messen, Rechnen und Übertragen erfassen.
+5. **Betriebsbereich festhalten.** Versorgung, Temperatur, Kabeltyp, Gesamtlänge, Knotenzahl, Pull-down, Baudrate und gemessene Pegel dokumentieren. Abweichende Pegelbänder zusammen mit den dafür geprüften Knoten angeben.

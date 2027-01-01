@@ -67,6 +67,8 @@ static void test_measurements(void)
 {
     check_reply("$0M", "M", 3);
     assert(!matches_reply("W,,900") && !matches_reply("W,8,abc"));
+    assert(!matches_reply("W,11,100") && !matches_reply("W,0,100"));
+    assert(!matches_reply("W,1,010") && matches_reply("W,10,0"));
     assert(matches_reply("W,8,900"));
     check_reply(">0W,8,900", "W,8,900", 3);
     assert(interval_ms == 900);
@@ -116,11 +118,49 @@ static void test_measurements(void)
     assert(!pending);
 }
 
+static void test_takeover(void)
+{
+    last_activity = 100;
+    assert(!can_send(115) && can_send(116));
+    check_reply("$0I", "I", 0);
+    assert(!can_send(116) && can_send(225));
+    check_reply(">0I0,A,V0.1", "I0,A,V0.1", 0);
+    assert(can_send(116));
+
+    char request[] = "$#0123456789abcdefR9,3";
+    check_reply(request, request + 18, 3);
+    assert(!can_send(116)); /* R always starts with W. */
+    check_reply(">12W,8,100", "W,8,100", 3);
+    assert(addresses_job("#0123456789abcdefT") && addresses_job("12XServo1=63"));
+    assert(addresses_job("?T") && !addresses_job("1T") && !addresses_job("123I"));
+    assert(!addresses_job("#0123456789abcde0T"));
+    assert(!can_send(115) && can_send(116) && can_send(125) && !can_send(190));
+    check_reply("$12T", "T", 3);
+    assert(pending == 'T' && !measuring());
+    assert(!matches_reply("T1") && !matches_reply("E,0") && !matches_reply("E"));
+    assert(matches_reply("T") && matches_reply("E,12"));
+    check_reply(">12T", "T", 3);
+    assert(!pending);
+    check_reply("$?S2", "S2", 3);
+    assert(!pending && !strcmp(job_address, "?"));
+    check_reply("$?T", "T", 3);
+    assert(!pending);
+    check_reply("$0XServo1=63", "XServo1=63", 3);
+    assert(matches_reply("XServo1=63"));
+    check_reply(">0XServo1=63", "XServo1=63", 3);
+    assert(!pending);
+    check_reply("$0M9", "M9", 3);
+    assert(!can_send(116) && can_send(125) && !can_send(131));
+    check_reply(">0D,42", "D,42", 3);
+    assert(!pending);
+}
+
 int main(void)
 {
     puts(OD_BANNER);
     test_manual_echo();
     test_measurements();
+    test_takeover();
     char frame[FRAME_CAP];
     encode(frame, "?I");
     assert(strcmp(frame, "$?I\r") == 0);

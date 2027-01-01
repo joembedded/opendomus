@@ -6,6 +6,7 @@
  * Example: od_term 8 3 opens COM8 with 3-byte tags. Use 2-16 bytes or
  * omit the second argument (or use 0) to send commands without a tag.
  * Type ?I without a leading $ and press Enter to request identification.
+ * Press $ at an empty prompt to stop the last measurement target.
  * Tab scans for nodes, F2 lists their MACs, Esc cancels a scan or exits.
  *
  * (C) 2026 https://OpenDomus.de - MIT License
@@ -33,13 +34,29 @@ enum
     WAKE_GAP_US = 10000,
     ECHO_MS = 500,
     PULSE_MS = 65,
-    GAP_MS = 48
+    GAP_MS = 48,
+    MASTER_MS = 16,
+    RESPONSE_MS = 125,
+    EARLY_GAP_MS = 25,
+    /* Allow for W wire time (up to 50 ms), USB delivery and scheduling. */
+    DATA_MARGIN_MS = 80
 };
 
 static HANDLE port;
 static size_t tag_bytes;
 static uint64_t *nodes;
 static size_t count, capacity;
+
+/* GetTickCount64 can advance by an entire scheduler tick in under 1 ms. */
+static ULONGLONG clock_ms(void)
+{
+    static LARGE_INTEGER frequency;
+    LARGE_INTEGER ticks;
+    if (!frequency.QuadPart)
+        QueryPerformanceFrequency(&frequency);
+    QueryPerformanceCounter(&ticks);
+    return (ULONGLONG)(ticks.QuadPart * 1000 / frequency.QuadPart);
+}
 
 static void make_tag(const char *data, size_t length, size_t bytes, char *out)
 {
@@ -107,6 +124,8 @@ static const char *parse_address(const char *p, int master)
 
 /* Track the most recent valid request seen on the wire, including our echo. */
 static char pending;
+static char job_address[18]; /* Keep the original target even after W from a MAC. */
+static ULONGLONG last_activity, reserved_until;
 static int target, required, new_address;
 static int remaining, announced;
 static char data_index;
@@ -117,8 +136,14 @@ static int wait_duration(const char *cmd)
 {
     if (strncmp(cmd, "W,", 2))
         return -1;
-    const char *comma = cmd + 2 + strspn(cmd + 2, "0123456789");
-    if (comma == cmd + 2 || *comma != ',')
+    /* A valid W announces one through ten fields. Do not schedule a
+       takeover from the timing of a malformed announcement. */
+    const char *comma = cmd + 2;
+    if (!strncmp(comma, "10,", 3))
+        comma += 2;
+    else if (*comma >= '1' && *comma <= '9')
+        ++comma;
+    if (*comma != ',' || comma == cmd + 2 || (comma[1] == '0' && comma[2]))
         return -1;
     return number(comma + 1, INT_MAX);
 }
@@ -127,7 +152,9 @@ static int wait_duration(const char *cmd)
 static int matches_reply(const char *cmd)
 {
     if (*cmd == 'E')
-        return 1;
+        return cmd[1] == ',' && cmd[2] != '0' && number(cmd + 2, INT_MAX) > 0;
+    if (pending == 'T')
+        return !strcmp(cmd, "T");
     if (pending == 'M' || pending == 'R')
     {
         if (*cmd == 'W')
@@ -149,11 +176,20 @@ static void check_reply(const char *frame, const char *cmd, int bytes)
     if (*frame == '$')
     {
         pending = 0;
-        if (!cmd || bytes < 0 || *cmd == 'S' ||
-            (frame[1] == '?' && (strchr("AKQX", *cmd) || (*cmd == 'U' && strchr(cmd, ',')))))
+        if (!cmd || bytes < 0)
+            return;
+        if (strchr("MRS", *cmd))
+        {
+            size_t length = strcspn(frame + 1, "ABCDEFGHIJKLMNOPQRSTUVWXYZ");
+            snprintf(job_address, sizeof job_address, "%.*s", (int)length, frame + 1);
+        }
+        if (frame[1] == '?' && strchr("AK", *cmd))
+            reserved_until = clock_ms() + RESPONSE_MS;
+        if (*cmd == 'S' ||
+            (frame[1] == '?' && (strchr("AKQXT", *cmd) || (*cmd == 'U' && strchr(cmd, ',')))))
             return;
         pending = *cmd;
-        measurement_deadline = GetTickCount64() + 300 + ECHO_MS;
+        measurement_deadline = clock_ms() + 300 + ECHO_MS;
         announced = 0;
         data_index = cmd[1];
         const char *comma = strchr(cmd, ',');
@@ -180,13 +216,13 @@ static void check_reply(const char *frame, const char *cmd, int bytes)
             {
                 announced = 1;
                 interval_ms = (ULONGLONG)wait_duration(cmd);
-                measurement_deadline = GetTickCount64() + interval_ms + ECHO_MS;
+                measurement_deadline = clock_ms() + interval_ms + ECHO_MS;
                 new_address = target = atoi(frame + 1);
             }
             else if (pending == 'R' && *cmd == 'D' && remaining > 0)
             {
                 --remaining;
-                measurement_deadline = GetTickCount64() + interval_ms + ECHO_MS;
+                measurement_deadline = clock_ms() + interval_ms + ECHO_MS;
             }
             else
                 pending = 0;
@@ -220,10 +256,11 @@ static void display(char *frame, int bad_echo)
     const char *cmd = parse_address(frame + 1, frame[0] == '$');
     if (cmd)
     {
-        printf("  [%s %.*s] [cmd %c]", frame[0] == '$' ? "to" : "from",
-               (int)(cmd - frame - 1), frame + 1, *cmd);
-        if (cmd[1])
-            printf(" [data %s]", cmd + 1);
+        size_t length = *cmd == 'X' ? strlen(cmd) : strcspn(cmd, ",");
+        printf("  [%s %.*s] [cmd %.*s]", frame[0] == '$' ? "to" : "from",
+               (int)(cmd - frame - 1), frame + 1, (int)length, cmd);
+        if (cmd[length])
+            printf(" [data %s]", cmd + length + 1);
         if (*frame == '>' && bytes >= 0 && !strncmp(cmd, "E,", 2))
             printf(" [Node error: %s]", node_error(cmd + 2));
     }
@@ -288,12 +325,8 @@ static void write_bytes(const void *data, DWORD length)
     }
 }
 
-static void transmit(const char *frame)
+static void delay_us(int us)
 {
-    static const unsigned char wake[WAKE_BYTES] = {0};
-    /* A USB write can return before the three 8N1 characters leave TX.
-       Include their wire time, without waiting for the USB echo packet. */
-    const int delay_us = WAKE_GAP_US + (WAKE_BYTES * 10000000 + 9599) / 9600;
     static HANDLE timer;
     if (!timer)
     {
@@ -305,11 +338,21 @@ static void transmit(const char *frame)
             io_error("CreateWaitableTimer");
     }
     LARGE_INTEGER due;
-    due.QuadPart = -10LL * delay_us;
-    write_bytes(wake, sizeof wake);
+    due.QuadPart = -10LL * us;
     if (!SetWaitableTimer(timer, &due, 0, NULL, NULL, FALSE) ||
         WaitForSingleObject(timer, INFINITE) != WAIT_OBJECT_0)
-        io_error("Wake timer");
+        io_error("Timer");
+}
+
+static void transmit(const char *frame, int wake)
+{
+    if (wake)
+    {
+        static const unsigned char zeros[WAKE_BYTES] = {0};
+        write_bytes(zeros, sizeof zeros);
+        /* Include wire time even if the driver buffers the write. */
+        delay_us(WAKE_GAP_US + (WAKE_BYTES * 10000000 + 9599) / 9600);
+    }
     write_bytes(frame, (DWORD)strlen(frame));
 }
 
@@ -326,6 +369,8 @@ static Batch receive(void)
         io_error("ClearCommError");
     if (!ReadFile(port, b.data, sizeof b.data, &b.length, NULL))
         io_error("ReadFile");
+    if (b.length || b.errors)
+        last_activity = clock_ms();
     return b;
 }
 
@@ -413,12 +458,15 @@ static int probe(uint64_t low, uint64_t high)
     snprintf(command, sizeof command, "?A,%016" PRIx64 ",%016" PRIx64, low, high);
     encode(frame, command);
     Echo echo = {frame, 0, WAKE_BYTES};
-    transmit(frame);
-    ULONGLONG deadline = GetTickCount64() + ECHO_MS;
+    while (clock_ms() - last_activity < MASTER_MS)
+        delay_us(1000);
+    transmit(frame, 1);
+    int cancelled = 0;
+    ULONGLONG deadline = clock_ms() + ECHO_MS;
     for (;;)
     {
         if (_kbhit() && read_key() == 27)
-            return -1;
+            cancelled = 1; /* Finish the current echo and pulse window. */
         Batch b = receive();
         int waiting = *echo.next != '\0';
         if (!consume(&echo, &b))
@@ -426,13 +474,13 @@ static int probe(uint64_t low, uint64_t high)
             puts("Scan error: echo mismatch or UART overflow.");
             return -1;
         }
-        ULONGLONG now = GetTickCount64();
+        ULONGLONG now = clock_ms();
         if (waiting && !*echo.next)
             deadline = now + PULSE_MS;
         if (now >= deadline)
         {
             if (!*echo.next)
-                return echo.hit;
+                return cancelled ? -1 : echo.hit;
             puts("Scan error: missing or incomplete UART echo.");
             return -1;
         }
@@ -478,6 +526,38 @@ static int number(const char *s, int limit)
     return n <= limit ? (int)n : -1;
 }
 
+static int measuring(void)
+{
+    return pending == 'M' || pending == 'R';
+}
+
+/* Only take over the active measurement. Do not lose track of a different
+   node's automatic data or start a scan in the middle of a series. */
+static int addresses_job(const char *line)
+{
+    const char *cmd = parse_address(line, 1);
+    return cmd && (line[0] == '?' ||
+        (strlen(job_address) == (size_t)(cmd - line) &&
+         !strncmp(line, job_address, (size_t)(cmd - line))) ||
+        (target >= 0 && line[0] != '#' && atoi(line) == target));
+}
+
+static int can_send(ULONGLONG now)
+{
+    ULONGLONG gap = now - last_activity;
+    if (now < reserved_until || gap < MASTER_MS)
+        return 0;
+    if (!measuring())
+        return !pending || gap >= RESPONSE_MS;
+    if (!announced)
+        /* R always sends W. On the XIAO, allow time to see the start
+           of W before interrupting an M with a delayed direct reply. */
+        return pending == 'M' && gap >= EARLY_GAP_MS && gap <= 30;
+    /* A late keystroke must not race the next D. Wait for its CR if the
+       estimated conversion is nearly done. Always use the early gap. */
+    return gap <= EARLY_GAP_MS || gap + DATA_MARGIN_MS < interval_ms;
+}
+
 static void terminal(void)
 {
     char line[LINE_MAX_OD + 1] = {0}, frame[FRAME_CAP];
@@ -485,27 +565,28 @@ static void terminal(void)
     ManualEcho check = {0};
     size_t used = 0, rx = 0;
     int overflow = 0, bad_echo = 0;
-    ULONGLONG last = 0;
+    int queued = 0;
+    last_activity = clock_ms();
     printf("od> ");
     for (;;)
     {
+        ULONGLONG previous = last_activity;
         Batch b = receive();
-        ULONGLONG now = GetTickCount64();
+        ULONGLONG now = clock_ms();
         const char *error = check_echo(&check, &b, now);
         if (error)
         {
+            job_address[0] = '\0';
             bad_echo = 1;
             printf("\n%s\nod> %s", error, line);
         }
-        if (rx && now - last >= GAP_MS)
+        if (rx && now - previous >= GAP_MS)
             rx = 0;
         if (b.errors)
         {
             rx = 0;
             printf("\n[UART status 0x%lx]\nod> %s", b.errors, line);
         }
-        if (b.length)
-            last = now;
         for (DWORD i = 0; i < b.length; ++i)
         {
             unsigned char c = b.data[i];
@@ -521,7 +602,8 @@ static void terminal(void)
                 putchar('\n');
                 display(frame, bad_echo && frame[0] == '$');
                 bad_echo = 0;
-                printf("od> %s", line);
+                if (!queued)
+                    printf("od> %s", line);
                 rx = 0;
             }
             else if (rx && c >= 32 && c <= 126 && rx < sizeof frame - 1)
@@ -533,15 +615,76 @@ static void terminal(void)
                 rx = 0;
             }
         }
-        if (!rx && (pending == 'M' || pending == 'R') && now >= measurement_deadline)
+        if (!rx && measuring() && now >= measurement_deadline)
         {
             pending = 0;
             printf("\nMeasurement timeout.\nod> %s", line);
         }
+        if (queued)
+        {
+            if (rx || check.echo.next || b.length || b.errors || !can_send(now))
+            {
+                if (!b.length)
+                    delay_us(1000);
+                continue;
+            }
+            int key = queued;
+            queued = 0;
+            if (key == '$')
+            {
+                if (!*job_address)
+                {
+                    printf("No measurement target. Enter an address and T.\nod> %s", line);
+                    continue;
+                }
+                snprintf(line, sizeof line, "%sT", job_address);
+                printf("Stop %s\n", job_address);
+            }
+            if (measuring() && (key == '\t' || !addresses_job(line)))
+            {
+                if (key != '\t')
+                {
+                    used = 0;
+                    line[0] = '\0';
+                }
+                printf("Stop the measurement first ($).\nod> %s", line);
+                continue;
+            }
+            if (key == '\t')
+            {
+                puts("Scanning... ESC cancels.");
+                pending = 0;
+                count = 0;
+                int ok = scan_range(0, UINT64_MAX, probe);
+                printf("Scan %s: %zu node(s).\n", ok ? "complete" : "stopped", count);
+            }
+            else
+            {
+                /* The measuring node is listening. Send '$' in the gap
+                   without adding the normal 13 ms wake sequence. */
+                int wake = !measuring() || line[0] == '?';
+                pending = 0;
+                bad_echo = 0;
+                encode(sent, line);
+                transmit(sent, wake);
+                expect_echo(&check, sent, clock_ms());
+                if (!wake)
+                    check.echo.wake_left = 0;
+                used = 0;
+                line[0] = '\0';
+            }
+            printf("od> %s", line);
+            continue;
+        }
         if (!_kbhit())
         {
             if (!b.length)
-                Sleep(1);
+            {
+                if (measuring() || check.echo.next)
+                    delay_us(1000);
+                else
+                    Sleep(1);
+            }
             continue;
         }
         int key = read_key();
@@ -552,56 +695,23 @@ static void terminal(void)
             line[--used] = '\0';
             printf("\b \b");
         }
-        else if (key == '\t' || key == '\r')
+        else if (key == '\t' || key == '\r' || (key == '$' && !used && !overflow))
         {
-            if (check.echo.next)
-            {
-                printf("\nWaiting for UART echo. Try again.\nod> %s", line);
-                continue;
-            }
-            if (rx)
-            {
-                printf("\nReceiving frame. Try again.\nod> %s", line);
-                continue;
-            }
-            if (pending == 'M' || pending == 'R')
-            {
-                printf("\nWaiting for measurement data. Try again.\nod> %s", line);
-                continue;
-            }
             putchar('\n');
-            if (key == '\t')
+            if (key != '\r')
+                queued = key;
+            else if (overflow || strpbrk(line, "$>@") || (used && !parse_address(line, 1)))
             {
-                puts("Scanning... ESC cancels.");
-                pending = 0;
-                count = 0;
-                int ok = scan_range(0, UINT64_MAX, probe);
-                printf("Scan %s: %zu node(s).\n", ok ? "complete" : "stopped", count);
-            }
-            else if (used)
-            {
-                if (overflow)
-                {
-                    puts("Line too long. Command discarded.");
-                }
-                else if (strpbrk(line, "$>@") || !parse_address(line, 1))
-                {
-                    puts("Enter address and command without $, > or @.");
-                }
-                else
-                {
-                    pending = 0;
-                    bad_echo = 0;
-                    encode(sent, line);
-                    transmit(sent);
-                    expect_echo(&check, sent, GetTickCount64());
-                }
+                puts(overflow ? "Line too long. Command discarded." :
+                                "Enter address and command without $, > or @.");
                 used = 0;
+                overflow = 0;
                 line[0] = '\0';
             }
-            if (key == '\r')
-                overflow = 0;
-            printf("od> %s", line);
+            else if (used)
+                queued = key;
+            if (!queued)
+                printf("od> %s", line);
         }
         else if (key == 256 + 60)
         {
@@ -641,7 +751,7 @@ int main(int argc, char **argv)
     open_port(com);
     printf("OpenDomus COM%d 9600 8N1, BLAKE2s: %d bytes\n", com, bytes);
     printf("Wake: %d zero bytes, %d ms gap\n", WAKE_BYTES, WAKE_GAP_US / 1000);
-    puts("Enter command without $ | TAB scan | F2 list | ESC exit");
+    puts("Enter command without $ | $ stop last measurement | TAB scan | F2 list | ESC exit");
     terminal();
     free(nodes);
     CloseHandle(port);

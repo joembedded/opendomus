@@ -5,6 +5,8 @@
 class Measurements {
 public:
     bool busy() const { return mode != 0; }
+    // Keep the last complete sample. An unfinished conversion is discarded.
+    void cancel() { mode = 0; }
     bool silent() const { return mode == 'S'; }
     const char *read() const { return hasResult ? values : nullptr; }
     unsigned duration() const { return plan.waitMs; }

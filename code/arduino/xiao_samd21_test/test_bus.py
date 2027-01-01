@@ -17,15 +17,21 @@ def frame(body, size=0):
     return data + b"\r"
 
 
-def exchange(bus, request, expected):
-    wake = bytes(3)
-    bus.write(wake)
-    time.sleep(0.013125)
+def send(bus, request, awake=False):
+    time.sleep(0.016)
+    wake = b"" if awake else bytes(3)
+    if wake:
+        bus.write(wake)
+        time.sleep(0.013125)
     bus.write(request)
     echo = bus.read(len(wake) + len(request))
     if echo != wake + request:
         raise AssertionError(f"Bad echo for {request!r}: {echo!r}")
-    response = bus.read_until(b"\r", 96)
+
+
+def exchange(bus, request, expected, awake=False):
+    send(bus, request, awake)
+    response = bus.read_until(b"\r", 224)
     if expected is not None and response != expected:
         raise AssertionError(f"{request!r}: expected {expected!r}, got {response!r}")
     return response
@@ -33,7 +39,7 @@ def exchange(bus, request, expected):
 
 def test_node(bus):
     response = exchange(bus, frame("$?I1"), None)
-    match = re.fullmatch(rb">0I1,([0-9a-f]{16}),P0\.2\r", response)
+    match = re.fullmatch(rb">0I1,([0-9a-f]{16}),P0\.3\r", response)
     if not match:
         raise AssertionError(f"Invalid I1: {response!r}")
     mac = match[1].decode("ascii")
@@ -70,7 +76,7 @@ def test_node(bus):
     # This FTDI adapter reports a BREAK as one NUL byte.
     exchange(bus, frame(f"$?A,{mac},{mac}", 16), b"\0")
     time.sleep(0.5)
-    exchange(bus, frame("$0I1", 3), frame(f">0I1,{mac},P0.2", 3))
+    exchange(bus, frame("$0I1", 3), frame(f">0I1,{mac},P0.3", 3))
     print("Identification and scan tests passed.")
     return mac
 
@@ -97,6 +103,26 @@ def test_x_demo(bus, mac):
     print("RAM-only X demo tests passed.")
 
 
+def test_x_policy(bus):
+    def ask(cmd, size, reply):
+        exchange(bus, frame("$0X" + cmd, size), frame(">0" + reply, size))
+
+    ask("LED=1", 0, "XLED=1")
+    ask("LED=2", 0, "E,12")
+    exchange(bus, b"$0XLED=0@AAAA\r", frame(">0E,10", 3))
+    ask("LED", 2, "XLED=1")
+    ask("LED=0", 0, "XLED=0")
+    exchange(bus, frame("$?XServo1=63", 3), b"")
+    ask("Servo1", 3, "XServo1=63")
+    for size in (0, 2):
+        ask("Servo1=1", size, "E,11")
+    for suffix in ("=", "=-1", "=101", "=63 ", "=01", "=1,2"):
+        ask("Servo1" + suffix, 3, "E,12")
+    ask("Servo1", 16, "XServo1=63")
+    ask("Servo1=0", 3, "XServo1=0")
+    print("Per-command X policy and broadcast tests passed.")
+
+
 def test_x_feedback(bus, mac, port):
     with serial.Serial(port, 115200, timeout=0.4) as usb:
         def key(value):
@@ -110,6 +136,11 @@ def test_x_feedback(bus, mac, port):
         assert not usb.read(512), "Unexpected USB output with logging disabled"
         assert b"rx=on log=on" in key(b"v")
         try:
+            request = frame("$?XServo1=63", 3)
+            exchange(bus, request, b"")
+            lines = usb.read(512)
+            assert b" RX " + request[:-1] in lines, lines
+            assert b"Servo1=63 (simulated, B2S 3)" in lines, lines
             check_logged_commands(bus, mac, usb)
             assert b"rx=off log=on" in key(b"c")
             try:
@@ -223,9 +254,11 @@ def test_measurements(bus):
 
     before = ask("0D0")
     ask("?S2", 3, b"")
-    ask("0D0", 3, frame(">0E,21", 3))
-    ask("0M", 3, frame(">0E,21", 3))
-    ask("0D", 3, frame(">0E,21", 3))
+    # Reading early cancels S and returns the previous sample.
+    ask("0D0", 3, before)
+    time.sleep(0.65)
+    ask("0D0", 3, before)
+    ask("?S2", 3, b"")
     time.sleep(0.65)
     assert not bus.in_waiting, "Unexpected automatic reply to S"
     after = ask("0D0")
@@ -243,7 +276,52 @@ def test_measurements(bus):
     print("Measurement tests passed.")
 
 
-def test_settings(bus, mac):
+def test_interrupts(bus, mac):
+    def start(cmd="0R9,12", duration=100):
+        exchange(bus, frame("$" + cmd, 3), frame(f">0W,8,{duration}", 3))
+
+    def stop(address):
+        exchange(bus, frame("$" + address + "T", 3), frame(">0T", 3), awake=True)
+
+    def quiet(seconds):
+        time.sleep(seconds)
+        assert not bus.in_waiting, bus.read_all()
+
+    # Start a long direct-MAC request in the first gap. The next data
+    # deadline must not cut through the frame.
+    start()
+    exchange(bus, frame(f"$#{mac}I" + "z" * 140, 3), frame(">0E,12", 3), awake=True)
+    quiet(0.2)
+    start()
+    data = check_data(bus.read_until(b"\r", 224), "D12", 3)
+    stop("#" + mac)
+    quiet(0.25)
+    exchange(bus, frame("$0D", 3), frame(">0D," + data, 3))
+
+    # Foreign addresses, a truncated prefix and a broken tag cannot stop R.
+    for request in (b"$", b"$01T\r", b"$1T\r", frame(f"$#{int(mac,16)^1:016x}T")):
+        start()
+        send(bus, request, awake=True)
+        check_data(bus.read_until(b"\r", 224), "D12", 3)
+        stop("0")
+    start()
+    exchange(bus, b"$0T@AAAA\r", frame(">0E,10", 3), awake=True)
+    check_data(bus.read_until(b"\r", 224), "D12", 3)
+    exchange(bus, frame("$?T"), b"", awake=True)
+    start("0M", 900)
+    exchange(bus, frame("$0I2"), frame(">0I2,3,12"), awake=True)
+    quiet(1)
+    send(bus, frame("$0M9", 3))
+    stop("0")
+    quiet(0.2)
+    send(bus, frame("$?S2", 3))
+    stop("0")
+    quiet(1)
+    exchange(bus, frame("$0T1"), frame(">0E,12"))
+    print("Interrupt, address filter and resume tests passed.")
+
+
+def test_settings(bus, mac, x_demo):
     # Explicit opt-in only. Target the single factory-configured board by MAC.
     def query(command, reply, size=12, address=0):
         request = frame(f"$#{mac}{command}", size)
@@ -264,12 +342,22 @@ def test_settings(bus, mac):
     try:
         query("U1,6", "U1,6")
         test_access_levels(bus, 6)
+        if x_demo:
+            query("XServo1", "E,11", 3)
+            query("XServo1", "XServo1=0", 6)
         query("U1,3", "U1,3")
         query("U19," + text, "U19," + text, 16)
         query("U19", "U19," + text)
         query("U0,255", "U0,255", address=255)
         exchange(bus, frame("$0I"), b"")
         exchange(bus, frame("$255I2"), frame(">255I2,3,12"))
+        exchange(bus, frame("$255R9,1", 3), frame(">255W,8,100", 3))
+        send(bus, frame("$25T"), awake=True)
+        data = bus.read_until(b"\r", 224)
+        assert data.startswith(b">255D1,"), data
+        exchange(bus, frame("$255T"), frame(">255T"), awake=True)
+        time.sleep(0.2)
+        assert not bus.in_waiting
         query("U1,0", "U1,0", address=255)
         query("U2,0", "U2,0", address=255)
         query("I2", "I2,0,0", 0, 255)
@@ -305,7 +393,10 @@ if __name__ == "__main__":
             test_x_feedback(adapter, sensor, options.usb)
         elif options.x_demo:
             test_x_demo(adapter, sensor)
+        if options.x_demo:
+            test_x_policy(adapter)
         test_access_levels(adapter, 3)
         test_measurements(adapter)
+        test_interrupts(adapter, sensor)
         if options.settings:
-            test_settings(adapter, sensor)
+            test_settings(adapter, sensor, options.x_demo)

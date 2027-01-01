@@ -134,7 +134,6 @@ private:
         if (index < 0) return error(12, bytes);
         if (size_t(index) >= Settings::Count) return error(2, bytes);
         if (value) {
-            if (measurements.busy()) return error(21, bytes);
             Settings::Result result = settings.write(index, value);
             if (result != Settings::Ok)
                 return error(result == Settings::Invalid ? 12 : 13, bytes);
@@ -154,13 +153,11 @@ private:
         } else if (*cmd) return error(12, bytes);
         if (mode == 'D') {
             if (index != 0) return error(2, bytes);
-            if (measurements.busy()) return error(21, bytes);
             const char *data = measurements.read();
             if (!data) return error(20, bytes);
             return explicitIndex ? respond(bytes, "D0,%s", data)
                                  : respond(bytes, "D,%s", data);
         }
-        if (measurements.busy()) return error(21, bytes);
         if (!measurements.start(mode, index, repeat, bytes)) return error(2, bytes);
         if (!measurements.announce()) return Silent;
         return respond(bytes, "W,%u,%u", measurements.count(), measurements.duration());
@@ -184,7 +181,9 @@ private:
             if (!bytes || strcmp(at, expected)) return error(10, bytes ? bytes : 3);
         }
 
-        // Keep successful silent requests (including S) separate from errors.
+        // A complete, addressed frame with a valid optional tag takes over.
+        // A bare '$', a partial address or a corrupt frame cannot cancel a job.
+        measurements.cancel();
         accepted = true;
         Action action = dispatch(cmd, broadcast, bytes);
         if (at) at[-1] = '@';
@@ -192,15 +191,21 @@ private:
     }
 
     Action dispatch(char *cmd, bool broadcast, size_t bytes) {
-        if (*cmd == 'U' || *cmd == 'X') {
+        if (*cmd == 'T') {
+            if (cmd[1]) return error(12, bytes);
+            return broadcast ? Silent : respond(bytes, "T");
+        }
+        if (*cmd == 'U') {
             if (bytes < size_t(atoi(settings.read(2))) ||
-                (!bytes && (*cmd == 'X' || strchr(cmd, ','))))
+                (!bytes && strchr(cmd, ',')))
                 return error(11, bytes);
-            if (*cmd == 'U') return user(cmd + 1, bytes);
-
+            return user(cmd + 1, bytes);
+        }
+        if (*cmd == 'X') {
             // Reserve >255X, @ plus 22 Base64 characters, CR and a terminator.
             char payload[sizeof reply - 5 - 23 - 1] = {};
-            unsigned code = handleX(cmd + 1, broadcast, payload, sizeof payload);
+            unsigned code = handleX(bytes, cmd + 1, broadcast, payload, sizeof payload);
+            if (code == XSilent) return Silent;
             if (code) return error(code, bytes);
             if (broadcast) return Silent;
             for (char c : payload) {
@@ -224,7 +229,7 @@ private:
         }
         if (!strcmp(cmd, "I") || !strcmp(cmd, "I0"))
             return respond(bytes, "I0,XIAO-SAMD21-ODB,V0.1");
-        if (!strcmp(cmd, "I1")) return respond(bytes, "I1,%s,P0.2", mac);
+        if (!strcmp(cmd, "I1")) return respond(bytes, "I1,%s,P0.3", mac);
         if (!strcmp(cmd, "I2"))
             return respond(bytes, "I2,%s,%s", settings.read(1), settings.read(2));
         if (*cmd == 'I')
