@@ -161,6 +161,23 @@ Die Nummer ist eine **positive Dezimalzahl** ohne Vorzeichen und ohne führende 
 | `E,13` | Speicherung fehlgeschlagen | Der zurückgelesene Parameterblock stimmt nicht mit den Schreibdaten überein. |
 | `E,20` | Register vorhanden, noch kein Ergebnis | `D0` nach Neustart vor der ersten Messung. |
 | `E,21` | Knoten oder Messwertpuffer beschäftigt | Der XIAO V0.3 beendet den laufenden Messauftrag. |
+| `E,22` | Datenleitung bleibt LOW | Kurzschluss nach GND oder fehlender Pull-up möglich |
+| `E,23` | Sensor antwortet nicht | Kein Präsenzimpuls bei 1-Wire |
+| `E,24` | Messwert zu hoch | Oberhalb des Messbereichs |
+| `E,25` | Messwert zu niedrig | Unterhalb des Messbereichs |
+| `E,26` | Zeitüberschreitung | Wandlung nach Ablauf der Wartezeit nicht fertig |
+| `E,27` | Prüfsumme der Sensordaten falsch | CRC der ROM-Adresse oder des Scratchpads |
+| `E,28` | Treiberfehler | Initialisierung fehlgeschlagen |
+| `E,29` | Sensortyp unbekannt oder falsch | DS18S20 an einem als TMP konfigurierten Eingang |
+| `E,30` | Ungültige Sensordaten | Widersprüchliche Zähler trotz gültiger CRC |
+| `E,31` | Unverträgliche Sensorkonfiguration | Falsche Betriebsart |
+| `E,32` | Versorgungsspannung außerhalb des zulässigen Bereichs | Unterspannung gemessen |
+| `E,33` | Kalibrierung fehlt oder ist ungültig | Kalibrierwerte beschädigt |
+| `E,34` | Interner Sensorfehler | Selbsttest fehlgeschlagen |
+| `E,35` | Veralteter Messwert | Zulässiges Datenalter überschritten |
+| 36–39 | Reserviert für weitere Messfehler | Noch nicht senden |
+
+**Dieselben Fehlernummern gelten in Messfeldern.** Bei einem einzelnen fehlerhaften Kanal bleibt die Antwort ein gewöhnlicher Datenframe. Der Knoten schreibt `Err<Nummer>` an die betroffene Position. In `>9D,Err23,,,,18.188` fehlt die Antwort an Kanal 1, Kanal 2 bis 4 sind deaktiviert und Kanal 5 liefert 18,188 °C. Der Tag schützt den gesamten Frame einschließlich aller Kommas und Fehlertexte. Für den Ablauf gilt [Abschnitt 10 des Vertrags](protocol_contract.md#10-fehler).
 
 Beispiel mit Knoten 5 und `U1=0` vor der ersten Messung. Nur der gemeinsame Puffer ist vorhanden.
 

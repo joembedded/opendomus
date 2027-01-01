@@ -192,7 +192,7 @@ Programme `0…9`, ohne Ziffer Programm 0. Der Knoten hält **einen flüchtigen 
 * **Wiederholt** `R[n],k`. `k = 0…65535` zählt die zusätzlichen Wiederholungen, insgesamt `k + 1` Messungen. Immer genau ein `W`, auch bei `k = 0`. Der erste Datenframe trägt `Dk`. Nach dessen CR beginnt bei positivem Zähler die nächste Wandlung. Pro Datensatz um eins vermindern. `D0` beendet die Serie. Kein weiteres `W`. `R2,2` erzeugt `W`, `D2`, `D1`, `D0`.
 * **Still** `S[n]`. Keine Text- oder Pulsantwort, auch bei Fehlern. `?S2` kann mehrere Knoten parallel starten. Vor einem Abruf die volle jeweilige Messzeit abwarten. Andere Adressen bleiben nutzbar.
 * **Lesen** `D` und `D0` lesen denselben letzten fertigen Satz beliebig oft. Die Antwort übernimmt die angefragte Form. Ohne Ergebnis gilt `E,20`. `D1` bis `D9` als Anfrage bezeichnen nicht unterstützte Register (`E,2`). `D10` als Anfrage ist ein Syntaxfehler, als automatischer Countdown bei `R` zulässig.
-* **Daten** umfassen ein bis zehn durch Kommas getrennte ASCII-Felder ohne interne Kommas. Dezimaltrennzeichen ist der Punkt. Leere Felder zählen mit. `D,,43.7` enthält zwei Felder. Bei ausschließlich leeren Werten darf `D,` für eine bekannte Feldzahl stehen. `Err`, `ErrSensor` und `Err123` sind Feldinhalte. Ein `E`-Frame beendet dagegen den zugehörigen Auftrag.
+* **Daten** umfassen ein bis zehn durch Kommas getrennte ASCII-Felder ohne interne Kommas. Dezimaltrennzeichen ist der Punkt. Leere Felder zählen mit. `D,,43.7` enthält zwei Felder. Bei ausschließlich leeren Werten darf `D,` für eine bekannte Feldzahl stehen. Bei Programmen mit fester Kanalzuordnung und verkürzter Ausgabe zählt jedes Feld bis einschließlich des höchsten aktivierten Kanals. Deaktivierte Positionen davor bleiben leer. `W` nennt die tatsächliche Feldzahl. [Fehler eines einzelnen Kanals](#10-fehler) belegen genau sein Feld.
 
 ## 8. Anwendungsbefehle X
 
@@ -243,6 +243,29 @@ Ein adressierter, vollständig gerahmter Einzelbefehl mit erwarteter Antwort lie
 | 13 | Speicherung oder Rücklesekontrolle fehlgeschlagen |
 | 20 | Messregister vorhanden, noch kein Ergebnis |
 | 21 | Gerät beschäftigt. Der XIAO V0.3 bricht den bisherigen Messauftrag ab. |
+| 22 | Freigegebene Datenleitung bleibt LOW. Kurzschluss nach GND oder fehlender Pull-up möglich |
+| 23 | Sensor antwortet nicht, etwa bei fehlendem Präsenzimpuls |
+| 24 | Messwert oberhalb des zulässigen Bereichs |
+| 25 | Messwert unterhalb des zulässigen Bereichs |
+| 26 | Zeitüberschreitung bei der Messung |
+| 27 | Prüfsumme der Sensordaten falsch, einschließlich der Sensoradresse |
+| 28 | Treiberfehler, etwa bei der Initialisierung |
+| 29 | Sensortyp unbekannt oder anders als konfiguriert |
+| 30 | Sensordaten ungültig oder widersprüchlich |
+| 31 | Sensorkonfiguration oder Betriebsart nicht unterstützt |
+| 32 | Versorgungsspannung außerhalb des zulässigen Bereichs |
+| 33 | Erforderliche Kalibrierung fehlt oder ist ungültig |
+| 34 | Sensor meldet einen internen Fehler |
+| 35 | Messwert veraltet, etwa nach Überschreiten des zulässigen Datenalters |
+| 36–39 | Für weitere Messfehler reserviert. Bis zur Definition nicht senden |
+
+### Fehler einzelner Messfelder
+
+Für `E,<Nummer>` und `Err<Nummer>` gilt dieselbe [Nummernliste](../code/opendomus_errors.h). Bei einem Fehler in einem Messfeld steht dort `Err` unmittelbar gefolgt von der positiven Dezimalzahl ohne Vorzeichen und führende Nullen. Das Feld endet am nächsten Komma, am Tag oder am CR. Beispiel für einen ungültigen Parameter ist `E,12` für die gesamte Anfrage oder `Err12` für ein betroffenes Feld. Nummer 10 betrifft den ODB-Tag, Nummer 27 die Datenübertragung zwischen Sensor und Knoten.
+
+Ein Datensatz mit Feldfehlern gilt als abgeschlossen, auch wenn jedes aktive Feld einen Fehler meldet. Der Knoten speichert ihn wie andere Messwerte. Die Serie `R` läuft weiter. Bei `S` bleiben auch diese Fehler bis zum Abruf mit `D` oder `D0` still. Ein deaktivierter Kanal ist kein Fehler. Der Master soll unbekannte Nummern unverändert anzeigen. Bisherige freie Texte wie `Err` oder `ErrSensor` bleiben zulässige Feldinhalte ohne zugeordnete Nummer.
+
+Beim [1-Wire-Knoten](../code/arduino/xiao_samd21_1wire/README.md) mit `U3=16` kündigt `>9W,5,900` fünf Felder an. `>9D,,,,,18.188` enthält vier leere Felder und die Temperatur von OW5. Fehlt bei intaktem Pull-up der Präsenzimpuls, lautet derselbe Satz `>9D,,,,,Err23`. Prüffeld und CR sind hier weggelassen.
 
 ## 11. Referenzimplementierungen
 

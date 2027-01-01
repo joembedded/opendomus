@@ -105,7 +105,15 @@ static void test_measurements(void)
     check_reply("$0D1", "D1", 3);
     check_reply(">0E,2", "E,2", 3);
     assert(!pending);
-    assert(strcmp(node_error("2"), node_error("20")) != 0);
+    assert(strcmp(node_error(2), node_error(20)) != 0);
+    assert(field_error("Err22,,18.000") == OD_LINE_LOW);
+    assert(field_error("Err23") == OD_NO_RESPONSE);
+    assert(field_error("Err12") == OD_INVALID_PARAMETER);
+    assert(!field_error(",Err22") && !field_error("ErrSensor"));
+    assert(!field_error("Err0") && !field_error("Err01") && !field_error("Err24a"));
+    assert(!field_error("Err2147483648"));
+    for (int code = 22; code <= 35; ++code)
+        assert(strcmp(node_error(code), "Unknown node error") != 0);
     check_reply("$0X,3,63", "X,3,63", 12);
     assert(pending == 'X' && matches_reply("X,3,63"));
     check_reply(">0X,3,63", "X,3,63", 12);

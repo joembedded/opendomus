@@ -106,6 +106,19 @@ Ein Satz umfasst ein bis zehn kommaseparierte ASCII-Felder. Auch leere Felder z�
 
 Der XIAO erzeugt in der Standardkonfiguration pro Messung acht Pseudozufallswerte von −20.000 bis 99.999 mit drei Nachkommastellen. Programme 0 bis 8 dauern jeweils etwa 900 ms. Programm 9 dauert etwa 100 ms und demonstriert bei `M9` die direkte Antwort. Auch `R9` sendet eine Ankündigung. Die IDLE-Funktion darf keinen Messtermin verzögern.
 
+### Kanalpositionen und Fehlerwerte
+
+Der [1-Wire-Knoten](../code/arduino/xiao_samd21_1wire/README.md) liefert die Felder OW1 bis zum höchsten in `U3` aktivierten Eingang. Dazwischen deaktivierte Kanäle bleiben leer. Nach dem letzten aktivierten Kanal folgt sofort das Prüffeld oder CR. Das gilt auch dann, wenn der letzte aktive Sensor ausfällt. Die Ankündigung zählt die leeren Felder mit. Beim Abruf mit `D` gilt die Belegung zum Zeitpunkt der Messung.
+
+| U3 | Ankündigung bei Dallas | Beispiel ohne Tag und CR |
+| ---: | --- | --- |
+| 1 | `>9W,1,900` | `>9D,18.188` |
+| 16 | `>9W,5,900` | `>9D,,,,,18.188` |
+| 17 | `>9W,5,900` | `>9D,Err23,,,,18.188` |
+| 144 | `>9W,8,900` | `>9D,,,,,18.188,,,Err27` |
+
+Ein fehlerhaftes Messfeld enthält `Err` und die dezimale [Fehlernummer](protocol_contract.md#10-fehler). `Err23` steht für eine fehlende Sensorantwort und `Err27` für eine falsche Sensorprüfsumme. Der Master kann die übrigen Werte auswerten. Bei `R` läuft der Countdown weiter.
+
 ## 6. Beispiel einer lokalen Statistik
 
 Dieses Beispiel zeigt ein eigenes Programm 6 für Knoten 5. Es ist eine mögliche Anwendung von V0.3. In der unveränderten XIAO-Demo liefert Programm 6 weiterhin Zufallswerte.

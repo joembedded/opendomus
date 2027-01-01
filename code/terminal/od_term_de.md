@@ -101,7 +101,9 @@ Mit `od_term.exe 8 12` sind bei Werkseinstellungen auch die folgenden Beispiele 
 
 ## Fehlerantworten
 
-Das Terminal zeigt neben dem unveränderten Frame eine englische Erklärung der [Fehlernummern](../../docus/opendomus_protokollspezifikation_layer_2_framing_timing.md). `>0E,1` meldet einen erreichbaren Knoten, der das Kommando nicht kennt. `>0E,2` bedeutet, dass der Knoten die angeforderte Funktion oder den Index nicht unterstützt. Bei `>0E,20` gibt es das Register, es enthält aber noch keinen Wert. `>0E,11` weist auf zu wenige Prüfbytes hin. In der Werkseinstellung sind es mindestens 3 für Messungen und 12 für `U`. Bei `X` gelten die Regeln des Handlers.
+Das Terminal zeigt neben dem unveränderten Frame eine englische Erklärung der [Fehlernummern](../../docus/protocol_contract.md#10-fehler). `>0E,1` meldet einen erreichbaren Knoten, der das Kommando nicht kennt. `>0E,2` bedeutet, dass der Knoten die angeforderte Funktion oder den Index nicht unterstützt. Bei `>0E,20` gibt es das Register, es enthält aber noch keinen Wert. `>0E,11` weist auf zu wenige Prüfbytes hin. In der Werkseinstellung sind es mindestens 3 für Messungen und 12 für `U`. Bei `X` gelten die Regeln des Handlers.
+
+Bei einem Datenframe nennt das Terminal zu jedem Feld der Form `Err<Nummer>` die Position und die Bedeutung. Für `>9D,,,,,Err23` erscheint zusätzlich `[Field 5: No sensor response]`. Leere Felder zählen mit. Bei fehlerhaftem Tag entfällt die Auswertung. Ein einzelner Feldfehler beendet keine Messreihe.
 
 ## Echo bei manuellen Kommandos
 

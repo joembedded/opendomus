@@ -6,13 +6,31 @@ Stell dir vor, du möchtest in jedem Raum, an den Heizungsrohren und im Gewächs
 
 **OpenDomus ist ein rein privates Projekt und komplett Open Source.** V0.3 ist die erste offizielle Version. Jeder darf OpenDomus unter der [MIT-Lizenz](ausgangsbasis/opendomus-od-bus/LICENSE) frei verwenden, verändern und weitergeben, auch für kommerzielle Projekte.
 
-**Der PC kann den gesamten Bus steuern.** Mit dem mitgelieferten Terminal testest du vom ersten Bus-Scan bis zum letzten Stellbefehl alles am PC. Der Arduino-Sketch, die Testsuite und der vollständige C-Quellcode des Terminals sind dabei.
+**Vom ersten Test bis zum eigenen Gerät** findest du hier das [Busprotokoll](docus/protocol_contract.md), ein [Windows-Terminal](code/terminal/od_term_de.md) mit C-Quellcode, KiCad-Platinen zum Nachbauen und die passenden Arduino-Sketches mit Tests. Der PC übernimmt dabei die Rolle des Busmasters.
 
-[Erster Test am PC](#erster-test-am-pc) · [Eigene Sensoren und Aktoren](docus/opendomus_arduino_sensoren_aktoren.md) · [Schaltpläne](#schaltpläne-und-platine) · [Protokoll V0.3](docus/protocol_contract.md) · [MIT-Lizenz](ausgangsbasis/opendomus-od-bus/LICENSE)
+[Temperaturknoten nachbauen](#acht-temperaturfühler-an-einem-knoten) · [Erster Test am PC](#erster-test-am-pc) · [Eigene Sensoren und Aktoren](docus/opendomus_arduino_sensoren_aktoren.md) · [Schaltpläne](#schaltpläne-und-platine) · [Protokoll V0.3](docus/protocol_contract.md) · [MIT-Lizenz](ausgangsbasis/opendomus-od-bus/LICENSE)
 
 ![Beispiel für einen OD-Bus mit PC und Busadapter, Raumtemperatur, Kellerfeuchte, Bodenfeuchte, Ventil und Füllstandsmessung in der Zisterne](docus/img/od-bus-haus-garten.svg)
 
 *Ein Master am PC, fünf Knoten und ein gemeinsamer OD-Bus (gelb). Die Zahlen sind die Knotenadressen.*
+
+## Acht Temperaturfühler an einem Knoten
+
+Am Heizkreisverteiler kannst du mit einer Platine Vorlauf und Rücklauf von vier Heizkreisen messen. Die acht Fühler schließt du direkt vor Ort an. Zur Zentrale führt nur die gemeinsame Busleitung. Das hält die Kosten pro Messstelle niedrig, denn alle acht Fühler teilen sich einen XIAO SAMD21, eine Stromversorgung und einen Busanschluss.
+
+[![KiCad-Ansicht des Temperaturknotens mit je vier 1-Wire-Sensorklemmen oben und unten und dem OD-Bus-Anschluss rechts](kicad/od_xiao_samd21_1wire/ansichten/teaser.png)](kicad/od_xiao_samd21_1wire/README.md)
+
+*Die acht Sensorklemmen haben jeweils eine eigene Datenleitung. Der XIAO sitzt auf der Unterseite der Platine.*
+
+[Platine und Anschlussplan](kicad/od_xiao_samd21_1wire/README.md) · [Schaltplan als PDF](kicad/od_xiao_samd21_1wire/ansichten/Schaltplan.pdf) · [Arduino-Sketch und Inbetriebnahme](code/arduino/xiao_samd21_1wire/README.md) · [Bustest](code/arduino/xiao_samd21_1wire/test_1wire.py)
+
+**Zum Einstieg reicht ein Fühler.** Schließe einen DS18S20 oder DS18B20 an OW1 an und lade den 1-Wire-Sketch auf den XIAO. Starte das [Terminal](code/terminal/od_term_de.md) mit zwölf Prüfbytes. Bei Werksadresse `0` aktiviert `0U3,1` nur diesen Eingang. `0M` startet die Messung und liefert die Temperatur in °C. Später kannst du über [U3 und U4](code/arduino/xiao_samd21_1wire/README.md#belegung-und-sensortyp-einstellen) weitere Eingänge aktivieren und die Sensortypen wählen, ohne den Sketch neu zu laden.
+
+**Zehn Knoten mit je acht Fühlern ergeben 80 Messstellen an einem OD-Bus.** Gib den Knoten zum Beispiel die Adressen 1 bis 10. Sende im Terminal einmal `?S`, warte eine Sekunde und hole die Ergebnisse mit `1D`, `2D` bis `10D` ab. Alle Knoten messen parallel. Die Wartezeit für die Temperaturwandlung fällt nur einmal an. Dazu kommt die Übertragungszeit der zehn Antworten.
+
+**So entsteht aus dem Testknoten ein eigenes Gerät.** Für den Temperaturknoten haben wir die Stromversorgung und die Busschnittstelle der [Basisplatine](kicad/od_xiao_samd21/README.md) übernommen und die acht Sensoranschlüsse ergänzt. Aus dem [Testsketch](code/arduino/xiao_samd21_test/README.md) stammen der Protokollparser, die Einstellungen und die Schlafsteuerung. Die Demo für Servos und die Zufallswerte entfallen. Der [Messablauf](code/arduino/xiao_samd21_1wire/Measurements.h) und die [Temperaturauswertung](code/arduino/xiao_samd21_1wire/Temperature.h) liegen in eigenen Dateien. So kannst du die Sensorfunktion ändern und testen, ohne den Busparser anzufassen.
+
+**Stand der Erprobung.** Am Testknoten funktionieren die Messung mit einem DS18S20 und die Erkennung von Kurzschluss und fehlendem Sensor. Die [Softwaretests](code/tests/onewire_temperature.cpp) decken DS18S20, DS18B20, TMP1826 und TMP1827 ab. Die Praxistests mit TMP-Fühlern, allen acht Eingängen und dem Beispielaufbau mit 80 Messstellen stehen noch aus.
 
 ## Wie lassen sich 100 Sensoren verdrahten?
 

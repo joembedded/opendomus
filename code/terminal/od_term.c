@@ -25,6 +25,7 @@
 #include <string.h>
 #include "../blake2s.h"
 #include "../opendomus_version.h"
+#include "../opendomus_errors.h"
 
 enum
 {
@@ -230,20 +231,48 @@ static void check_reply(const char *frame, const char *cmd, int bytes)
     }
 }
 
-static const char *node_error(const char *code)
+static const char *node_error(int code)
 {
-    switch (number(code, INT_MAX))
+    switch (code)
     {
-    case 1: return "Unknown command";
-    case 2: return "Unsupported subcommand, program or index";
-    case 10: return "Invalid checksum";
-    case 11: return "Checksum missing or too short";
-    case 12: return "Invalid syntax or value";
-    case 13: return "Storage failure";
-    case 20: return "No measurement stored";
-    case 21: return "Measurement in progress";
+    case OD_UNKNOWN_COMMAND: return "Unknown command";
+    case OD_UNSUPPORTED: return "Unsupported subcommand, program or index";
+    case OD_INVALID_TAG: return "Invalid checksum";
+    case OD_MISSING_TAG: return "Checksum missing or too short";
+    case OD_INVALID_PARAMETER: return "Invalid syntax or value";
+    case OD_STORAGE_FAILURE: return "Storage failure";
+    case OD_NO_RESULT: return "No measurement stored";
+    case OD_BUSY: return "Measurement in progress";
+    case OD_LINE_LOW: return "Line stuck LOW (possible short)";
+    case OD_NO_RESPONSE: return "No sensor response";
+    case OD_VALUE_HIGH: return "Value above range";
+    case OD_VALUE_LOW: return "Value below range";
+    case OD_TIMEOUT: return "Measurement timeout";
+    case OD_SENSOR_CHECKSUM: return "Sensor checksum mismatch";
+    case OD_DRIVER_FAILURE: return "Driver failure";
+    case OD_SENSOR_TYPE: return "Unexpected sensor type";
+    case OD_INVALID_DATA: return "Invalid sensor data";
+    case OD_SENSOR_CONFIG: return "Unsupported sensor configuration";
+    case OD_SUPPLY_FAILURE: return "Supply voltage out of range";
+    case OD_CALIBRATION: return "Missing or invalid calibration";
+    case OD_SENSOR_FAILURE: return "Internal sensor failure";
+    case OD_STALE_DATA: return "Stale measurement";
     default: return "Unknown node error";
     }
+}
+
+/* A field ends at the next comma or the end of the untagged payload. */
+static int field_error(const char *field)
+{
+    if (strncmp(field, "Err", 3) || field[3] < '1' || field[3] > '9') return 0;
+    int code = 0;
+    for (const char *p = field + 3; *p && *p != ','; ++p)
+    {
+        int digit = *p - '0';
+        if (digit < 0 || digit > 9 || code > (INT_MAX - digit) / 10) return 0;
+        code = code * 10 + digit;
+    }
+    return code;
 }
 
 static void display(char *frame, int bad_echo)
@@ -262,7 +291,19 @@ static void display(char *frame, int bad_echo)
         if (cmd[length])
             printf(" [data %s]", cmd + length + 1);
         if (*frame == '>' && bytes >= 0 && !strncmp(cmd, "E,", 2))
-            printf(" [Node error: %s]", node_error(cmd + 2));
+            printf(" [Node error: %s]", node_error(number(cmd + 2, INT_MAX)));
+        if (*frame == '>' && bytes >= 0 && *cmd == 'D')
+        {
+            unsigned index = 0;
+            const char *comma = cmd + length;
+            while (comma && *comma)
+            {
+                ++index;
+                int code = field_error(comma + 1);
+                if (code) printf(" [Field %u: %s]", index, node_error(code));
+                comma = strchr(comma + 1, ',');
+            }
+        }
     }
     else
     {
