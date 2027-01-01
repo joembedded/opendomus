@@ -1,8 +1,8 @@
 # OpenDomus
 
-**100 Temperatursensoren, ein gemeinsamer Bus, drei Adern.** Dafür entwickeln wir OpenDomus, ein offenes Busprotokoll für Sensoren und Aktoren in Haus und Garten.
+**Einige wenige bis ganz viele Sensoren, ein gemeinsamer Bus, drei Adern.** Dafür entwickeln wir OpenDomus, ein offenes Busprotokoll für Sensoren und Aktoren in Haus und Garten.
 
-Stell dir vor, du möchtest in jedem Raum, an den Heizungsrohren und im Gewächshaus die Temperatur messen. Mit OpenDomus verlegst du eine gemeinsame Leitung und zweigst dort ab, wo du einen Sensor brauchst. So sparst du dir 100 einzelne Kabelwege zur Zentrale. Über denselben Bus kannst du auch ganze Reihen von Bewässerungsventilen schalten.
+Stell dir vor, du möchtest in jedem Raum, an den Heizungsrohren und im Gewächshaus die Temperatur messen. Mit OpenDomus verlegst du eine gemeinsame Leitung und zweigst dort ab, wo du einen Sensor brauchst. So sparst du dir Dutzende einzelne Kabelwege zur Zentrale. Über denselben Bus kannst du auch ganze Reihen von Bewässerungsventilen schalten.
 
 **OpenDomus ist ein rein privates Projekt und komplett Open Source.** Jeder darf OpenDomus unter der [MIT-Lizenz](ausgangsbasis/opendomus-od-bus/LICENSE) frei verwenden, verändern und weitergeben, auch für kommerzielle Projekte.
 
@@ -22,13 +22,13 @@ Der OD-Bus braucht eine **Datenader und eine gemeinsame Masse**. Im gezeigten Au
 
 *Fünf Äste mit je 20 Sensoren. Die grünen Punkte sind die Knoten, rechts stehen ihre Kurzadressen. Die gelben Linien zeigen den Verlauf des dreiadrigen Kabels.*
 
-**Wie weit reicht der Bus?** Wir streben einen Radius von etwa **50–100 m** vom Master bis zum entferntesten Knoten an. Für V0.3 nennt die [Hardware-Spezifikation](docus/opendomus_hardware_spezifikation_physical_layer.md) als Richtwert **50–100 m Gesamtlänge**. Bei 10 m Hauptleitung und fünf Ästen zu je 12 m kommen zum Beispiel 70 m Kabel zusammen. Ob 100 Knoten bei vollem Radius zuverlässig arbeiten, hängt von Kabel, Bustreiber und Versorgung ab und muss noch praktisch erprobt werden.
+**Wie weit reicht der Bus?** Wir streben einen Radius von etwa **50–100 m** vom Master bis zum entferntesten Knoten an. Für V0.3 nennt die [Hardware-Spezifikation](docus/opendomus_hardware_spezifikation_physical_layer.md) als Richtwert **50–100 m Gesamtlänge**. Bei 10 m Hauptleitung und fünf Ästen zu je 12 m kommen zum Beispiel 70 m Kabel zusammen. Ob 100 Knoten bei vollem Radius zuverlässig arbeiten, hängt natürlich auch von Kabel, Bustreiber, optional stärkerem Überspannungsschutz und Versorgung ab und muss noch praktisch erprobt werden.
 
 **Wie schaltest du viele Ventile auf einmal?** Du kannst in deinem Arduino-Sketch zum Beispiel `?X,CLOSE` als gemeinsamen Schließbefehl festlegen. Alle dafür programmierten Ventilknoten reagieren auf dieselbe Nachricht und bleiben am Bus still. Über die jeweilige Adresse kannst du jedes Ventil auch einzeln steuern. Plane die Stromversorgung der Antriebe für das gleichzeitige Schalten ein. Die [Demo](docus/opendomus_aktoren_kommando_x.md) akzeptiert Broadcasts für `XServo1` und `XLED`. Kanal 3 bleibt einzeln adressiert.
 
 ## Passt OpenDomus zu deinem Projekt?
 
-Wir, die Entwickler des OpenDomus-Bus, haben  ihn für das eigenes Zuhause entwickelt. Wir wollten einen Sensor im Keller genauso einfach abfragen wie einen im Garten, ohne an jeder Messstelle Funk einzurichten. Von [SDI-12](https://www.sdi-12.org/) haben wir die Idee übernommen, viele Geräte über eine Leitung mit menschenlesbaren Kommandos anzusprechen. OpenDomus hat ein eigenes Protokoll und eine eigene elektrische Schnittstelle.
+Wir, die Entwickler des OpenDomus-Busses, haben ihn für das eigene Zuhause entwickelt. Wir wollten einen Sensor im Keller genauso einfach abfragen wie einen im Garten, ohne an jeder Messstelle Funk einzurichten. Von [SDI-12](https://www.sdi-12.org/) haben wir die Idee übernommen, viele Geräte über eine Leitung mit menschenlesbaren Kommandos anzusprechen. OpenDomus hat ein eigenes Protokoll und eine eigene elektrische Schnittstelle. Auch von SDI-12 stammt die Idee, dass Sensoren ihren Energiehaushalt selbst steuern dürfen: Wenn nötig, kann ein Knoten jederzeit schlafen gehen und braucht damit nur minimal Strom, kann aber im Hintergrund – very smart – trotzdem Aufgaben ausführen, z. B. zählen oder Statistiken abgleichen. So etwas nennt sich [Edge-Computing](https://de.wikipedia.org/wiki/Edge_Computing).
 
 **Der OD-Bus passt zu dir, wenn du Kabel verlegen kannst und deine Geräte selbst programmieren möchtest.** Du legst im Sketch fest, was deine Sensoren messen und welche Befehle deine Aktoren verstehen. Das Protokoll ist frei verfügbar. Für eigene OpenDomus-Knoten brauchst du keine Zertifizierung durch das Projekt.
 
