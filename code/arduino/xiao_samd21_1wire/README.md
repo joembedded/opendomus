@@ -45,7 +45,7 @@ Jede Spalte entspricht einem festen Ausgabefeld. Für eine Maske die Werte der g
 | Acht TMP | `0U3,255` | `0U4,255` |
 | Werkseinstellung | `0U3,255` | `0U4,0` |
 
-Mit `0U3` und `0U4` die aktuellen Masken lesen. Änderungen gelten ab der nächsten Messung und überstehen einen Reset. Ein Upload kann die Werte zurücksetzen. Ungültige Eingaben ergeben `E,12`. Für die übrigen [U-Parameter](../../../docus/opendomus_user_einstellungen_kommando_u.md) gelten die Vorgaben des Testknotens.
+Mit `0U3` und `0U4` die aktuellen Masken lesen. Jeder erfolgreiche Schreibzugriff bestätigt die gespeicherte Maske. Bei Adresse 0 liefern `?U3,123` und `?U3` jeweils `>0U3,123`. Für den einzelnen DS18S20 an D10 danach `0U3,16` setzen. Änderungen gelten ab der nächsten Messung und überstehen einen Reset. Ein Upload kann die Werte zurücksetzen. Ungültige Eingaben ergeben `E,12`. Für die übrigen [U-Parameter](../../../docus/opendomus_user_einstellungen_kommando_u.md) gelten die Vorgaben des Testknotens.
 
 ## Leere Felder und Fehler
 
@@ -154,17 +154,17 @@ Damit akzeptiert der Knoten `9U6,75` und lehnt `9U6,101` mit `E,12` ab. Der letz
 
 ### Ein eigenes X-Kommando hinzufügen
 
-Der 1-Wire-Sketch hat bisher keinen `X`-Handler. Das folgende **optionale Beispiel** ergänzt die Abfrage `XMASK` für beide Masken. Füge den Block in `OdNode::dispatch()` unmittelbar vor dem Zweig `if (*cmd == 'U')` ein.
+Der 1-Wire-Sketch hat bisher keinen `X`-Handler. Das folgende **optionale Beispiel** ergänzt die Abfrage `XMASK` für beide Masken. Ergänze in `OdNode::evaluate()` die Liste `"IUMRDT"` um `X`, damit der Knoten auch bei `?X` Fehler meldet. Füge den Block in `OdNode::dispatch()` unmittelbar vor dem Zweig `if (*cmd == 'U')` ein.
 
 ```cpp
-if (!strcmp(cmd, "XMASK")) {
-    if (broadcast) return Silent;
+if (*cmd == 'X') {
+    if (strcmp(cmd, "XMASK")) return error(1, bytes);
     if (bytes < size_t(atoi(settings.read(2)))) return error(11, bytes);
     return respond(bytes, "XMASK,%s,%s", settings.read(3), settings.read(4));
 }
 ```
 
-Nach dem Bauen und Hochladen liefert `9XMASK` bei U3 = 16 und U4 = 0 die Antwort `>9XMASK,16,0` zuzüglich Tag und CR. Wie beim Lesen mit `U` verlangt das Beispiel die in U2 festgelegte Prüflänge. Ein zu kurzer Tag ergibt `E,11`. `?XMASK` bleibt still. Für mehrere eigene Funktionen zeigt der [Testknoten mit UserX.h](../xiao_samd21_test/UserX.h), wie du die Auswertung hinter `X` in eine eigene Datei auslagern kannst. Dazu gehört auch der aufrufende `X`-Zweig in dessen [OdNode.h](../xiao_samd21_test/OdNode.h).
+Nach dem Bauen und Hochladen liefert `9XMASK` bei U3 = 16 und U4 = 0 die Antwort `>9XMASK,16,0` zuzüglich Tag und CR. Wie beim Lesen mit `U` verlangt das Beispiel die in U2 festgelegte Prüflänge. Ein zu kurzer Tag ergibt `E,11`. `?XMASK` liefert dieselbe Antwort. Für mehrere eigene Funktionen zeigt der [Testknoten mit UserX.h](../xiao_samd21_test/UserX.h), wie du die Auswertung hinter `X` in eine eigene Datei auslagern kannst. Dazu gehört auch der aufrufende `X`-Zweig in dessen [OdNode.h](../xiao_samd21_test/OdNode.h).
 
 ### Tipps für Änderungen und Fehlersuche
 

@@ -46,7 +46,7 @@ Ein Knoten stellt bis zu zehn Messprogramme bereit. Bei `M`, `R` und `S` wählt 
 
 Für `M`, `R`, `S` und `D` prüft der Knoten vor der Ausführung die Mindestlänge aus [`U1`](opendomus_user_einstellungen_kommando_u.md). Das gilt für alle Programmnummern, auch beim Broadcast und beim reinen Lesen des Puffers. Den aktuellen Wert kann der Master mit [`I2`](opendomus_identifikation_kommando_i.md) ohne Tag ermitteln.
 
-Bei der Werkseinstellung `U1=3` muss der Tag mindestens drei Prüfbytes enthalten. Fehlt er oder ist er gültig, aber zu kurz, antwortet der Knoten auf Einzelanfragen für `M`, `R` und `D` mit `E,11`. Ein abgelehntes `S` bleibt still und lässt das bisherige Messergebnis unverändert. Fehlerhafte Broadcasts bleiben ebenfalls still. Bei `U1=0` sind Anfragen ohne Tag zulässig. Bei `U1=1` gilt die kleinste in Layer 2 zulässige Taglänge von zwei Byte.
+Bei der Werkseinstellung `U1=3` muss der Tag mindestens drei Prüfbytes enthalten. Fehlt er oder ist er gültig, aber zu kurz, antwortet der Knoten bei Kurzadresse, MAC und `?` für `M`, `R` und `D` mit `E,11`. Ein abgelehntes `S` bleibt still und lässt das bisherige Messergebnis unverändert. Bei `U1=0` sind Anfragen ohne Tag zulässig. Bei `U1=1` gilt die kleinste in Layer 2 zulässige Taglänge von zwei Byte.
 
 Bei einer Anfrage mit Tag hat die Antwort gemäß [Layer 2](opendomus_protokollspezifikation_layer_2_framing_timing.md) mindestens die Prüflänge der Anfrage. Der XIAO übernimmt die Länge exakt. Bei `M` und `R` gilt das für `W` und für jeden automatisch gesendeten Datenframe. Ein späterer Abruf per `D` hat seine eigene Prüflänge. Die Beispiele für `M`, `R`, `S` und `D` ohne Tag setzen `U1=0` voraus. Auf der Leitung endet jeder Frame mit CR.
 
@@ -82,7 +82,7 @@ Hinter `D` steht hier die Zahl der noch ausstehenden Messungen. `R2,999` liefert
 
 ### Messauftrag mit T stoppen oder ersetzen
 
-`T` gehört zur Klasse 0. Ein Tag ist optional und muss, falls vorhanden, gültig sein. `$5T<CR>` beendet `M`, `R` oder `S` an Knoten 5. Er bestätigt auch im Leerlauf mit `>5T<CR>`. `$?T<CR>` stoppt alle Knoten still. Nach dem Abbruch folgt kein automatisches `D0`. Das einzelne Zeichen `$` auf dem Bus startet nur den Empfang einer neuen Anfrage.
+`T` gehört zur Klasse 0. Ein Tag ist optional und muss, falls vorhanden, gültig sein. `$5T<CR>` beendet `M`, `R` oder `S` an Knoten 5. Er bestätigt auch im Leerlauf mit `>5T<CR>`. `$?T<CR>` stoppt alle Knoten. Jeder bestätigt mit seiner Kurzadresse und `T`. Nach dem Abbruch folgt kein automatisches `D0`. Das einzelne Zeichen `$` auf dem Bus startet nur den Empfang einer neuen Anfrage.
 
 Nach `W` oder einem `Dk` mit `k > 0` soll der Master bei wachem Ziel die neue Anfrage 15 bis 25 ms nach dem letzten Antwort-CR beginnen. Der Knoten hört während der Pause mit und stellt die automatische Ausgabe zurück. Bei Unsicherheit über den nächsten Sendetermin wartet der Master den nächsten Frame ab.
 
@@ -90,15 +90,15 @@ Auch ein anderer vollständiger Befehl an dieselbe Adresse, die eigene MAC oder 
 
 ## 4. Still messen mit S und später lesen mit D
 
-`S` startet dieselbe Messung wie `M`. Der Knoten sendet bei `S` keinerlei Antwort, auch im Fehlerfall. Für eine parallele Messung sendet der Master zum Beispiel `$?S3<CR>`, wartet die bekannte Messdauer ab und fragt nacheinander `$5D0<CR>`, `$6D0<CR>` usw. ab. Der Master kann währenddessen andere Knoten ansprechen. Auch bei einer stillen Messung bleibt der Empfänger aktiv. Ein neuer Broadcast kann alle noch laufenden Messungen abbrechen. Broadcasts mit Textantwort (`M`, `R`, `D`) sind nur bei genau einem antwortenden Knoten zulässig.
+`S` startet dieselbe Messung wie `M`. Der Knoten sendet bei `S` keinerlei Antwort, auch im Fehlerfall. Für eine parallele Messung sendet der Master zum Beispiel `$?S3<CR>`, wartet die bekannte Messdauer ab und fragt nacheinander `$5D0<CR>`, `$6D0<CR>` usw. ab. Der Master kann währenddessen andere Knoten ansprechen. Auch bei einer stillen Messung bleibt der Empfänger aktiv. Ein neuer Broadcast kann alle noch laufenden Messungen abbrechen. Bei `?M`, `?R`, `?D` und `?T` können die Antworten mehrerer Knoten kollidieren.
 
 `D` antwortet mit `D,...`, `D0` mit `D0,...`. Für den Testknoten gelten folgende Fälle.
 
 * Vor dem ersten Ergebnis melden `D` und `D0` den Fehler `E,20`.
-* Eine neue passende Anfrage bricht `M`, `R` oder `S` nach erfolgreicher Rahmen- und Tagprüfung ab. Ein zu früher Abruf liefert den letzten vollständigen Datensatz oder `E,20`. `T` stoppt ohne neue Messung. `?T` stoppt alle still.
+* Eine neue passende Anfrage bricht `M`, `R` oder `S` nach erfolgreicher Rahmen- und Tagprüfung ab. Ein zu früher Abruf liefert den letzten vollständigen Datensatz oder `E,20`. `T` stoppt ohne neue Messung. `?T` stoppt alle mit Bestätigung.
 * Anfragen mit `D1` bis `D9` ergeben immer `E,2`, auch wenn das gleichnamige Messprogramm existiert. Das gilt bei gültiger Prüflänge und Einzeladressierung. Auch fehlende Programme melden bei `M` oder `R` den Fehler `E,2`.
 
-Ungültige Parameter ergeben `E,12`. Die [Fehlernummern in Layer 2](opendomus_protokollspezifikation_layer_2_framing_timing.md) gelten für alle Sensoren. Fehlerhafte Broadcasts bleiben stumm.
+Ungültige Parameter ergeben `E,12`. Die [Fehlernummern in Layer 2](opendomus_protokollspezifikation_layer_2_framing_timing.md) gelten für alle Sensoren. Auch bei `?` antwortet jeder Knoten, der das Kommando unterstützt, außer bei `S`.
 
 ## 5. Datenformat und Testwerte
 

@@ -31,9 +31,9 @@ Schreiben   $<Ziel>U<n>,<Wert>@<Tag><CR>
 Antwort     ><Kurzadresse>U<n>,<Wert>[@<Tag>]<CR>
 ```
 
-* Ohne Komma liest der Master den aktuellen Wert. Mit Komma schreibt er ihn. `U3,` setzt den Wert auf den leeren String. Eine leere Eingabe für `U0`, `U1` oder `U2` ist ungültig.
-* Das Ziel ist eine Kurzadresse, `#` mit 16 kleinen Hexziffern oder `?`. Für die individuelle Adressvergabe bei mehreren fabrikneuen Knoten dient die MAC. Ein Lese-Broadcast ist nur bei genau einem antwortenden Knoten zulässig. Ein gültiger Schreib-Broadcast ändert alle passenden Knoten ohne Bestätigung. Dabei kann `U0` mehreren Knoten dieselbe Adresse zuweisen.
-* Eine Einzelanfrage bestätigt der Knoten erst nach erfolgreicher Speicherung. Bei `U0` trägt die Bestätigung bereits die neue Kurzadresse. Fehlerantworten verwenden die unveränderte Adresse. Erneutes Schreiben desselben Werts wird bestätigt und erfordert keinen neuen Flash-Schreibvorgang.
+* Ohne Komma liest der Master den aktuellen Wert. Mit Komma schreibt er ihn. `U3,` setzt beim Testknoten den Text auf den leeren String. Beim [1-Wire-Knoten](../code/arduino/xiao_samd21_1wire/README.md) sind `U3` und `U4` Masken und müssen einen Zahlenwert enthalten. Eine leere Eingabe für `U0`, `U1` oder `U2` ist ungültig.
+* Das Ziel ist eine Kurzadresse, `#` mit 16 kleinen Hexziffern oder `?`. Für die individuelle Adressvergabe bei mehreren fabrikneuen Knoten dient die MAC. Bei `?` verarbeitet jeder Knoten die Anfrage. Antworten können kollidieren, insbesondere wenn `?U0,<Adresse>` mehreren Knoten dieselbe Adresse zuweist. Dann die [MACs per Arbitrierung ermitteln](opendomus_busscan_arbitrierung.md) und die Werte je MAC prüfen.
+* Nach erfolgreicher Speicherung antwortet der Knoten wie beim Lesen. Am Einzelknoten mit Adresse 0 liefern `?U3,123` und anschließend `?U3` jeweils `>0U3,123` (Prüffelder und CR weggelassen). Bei `U0` trägt die Bestätigung bereits die neue Kurzadresse. Fehlerantworten verwenden die unveränderte Adresse. Erneutes Schreiben desselben Werts wird bestätigt und erfordert keinen neuen Flash-Schreibvorgang.
 
 ## 3. Prüflängen und Fehler
 
@@ -43,7 +43,7 @@ Für Lesen und Schreiben gilt der **vor der Anfrage aktive** Wert von `U2`. Bei 
 * `1` verlangt einen Tag. Wegen der [Layer-2-Regel](opendomus_protokollspezifikation_layer_2_framing_timing.md) ist die kleinste übertragbare Prüflänge 2 Byte.
 * `2` bis `16` fordern mindestens die entsprechende Anzahl Prüfbytes. Die Empfehlungen sind 3 Byte für Messungen und 12 Byte für Konfiguration. Die Prüfsumme ohne Schlüssel dient der Fehlererkennung und bietet keine Zugriffskontrolle.
 
-Bei Einzelanfragen meldet `E,10` eine fehlerhafte Prüfsumme, `E,11` eine fehlende oder zu kurze, `E,2` einen nicht vorhandenen Index, `E,12` einen Syntax- oder Wertefehler und `E,13` einen Speicherfehler. Eine passende `U`-Anfrage beendet nach erfolgreicher Rahmenprüfung und Prüfung eines vorhandenen Tags die laufende Messung. Das geschieht [vor der Prüfung der Mindestlänge](protocol_contract.md#4-empfang-und-abbruch), auch wenn danach `E,11` folgt. Der [X-Handler](opendomus_aktoren_kommando_x.md) wählt je Funktion, ob er `U2` verwendet. Ein leeres oder mehrfaches Prüffeld wird gemäß Layer 2 verworfen. Fehlerhafte Broadcasts bleiben stumm. Fehler ändern den bisherigen Wert nicht.
+Auch bei `?` meldet `E,10` eine fehlerhafte Prüfsumme, `E,11` eine fehlende oder zu kurze, `E,2` einen nicht vorhandenen Index, `E,12` einen Syntax- oder Wertefehler und `E,13` einen Speicherfehler. Eine passende `U`-Anfrage beendet nach erfolgreicher Rahmenprüfung und Prüfung eines vorhandenen Tags die laufende Messung. Das geschieht [vor der Prüfung der Mindestlänge](protocol_contract.md#4-empfang-und-abbruch), auch wenn danach `E,11` folgt. Der [X-Handler](opendomus_aktoren_kommando_x.md) wählt je Funktion, ob er `U2` verwendet. Ein leeres oder mehrfaches Prüffeld wird gemäß Layer 2 verworfen. Fehler ändern den bisherigen Wert nicht.
 
 ## 4. Beispiele für das Windows-Terminal
 

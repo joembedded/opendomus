@@ -15,9 +15,8 @@ inline void setServo(unsigned percent) {
     logEvent("Servo 3 (simulated) set to %u%%", percent);
 }
 
-// Return 0 for an X reply, XSilent for no reply, or an OD error number.
+// Return 0 for an X reply or a positive OD error number.
 // bytes is zero without a tag. Any supplied tag has already been verified.
-constexpr unsigned XSilent = ~0u;
 inline unsigned handleX(size_t bytes, const char *payload, bool broadcast,
                         char *out, size_t capacity) {
     // All three examples are RAM-only. Check each policy before any action.
@@ -38,10 +37,9 @@ inline unsigned handleX(size_t bytes, const char *payload, bool broadcast,
         payload += 6;
     } else {
         // Preserve the original protected channel 3 and its short syntax.
-        if (broadcast) return 1;
         if (*payload == ',' || *payload == ' ') ++payload;
         if (*payload < '0' || *payload > '9') return 1;
-        if (*payload != '3' || (payload[1] && payload[1] != ',')) return 2;
+        if (broadcast || *payload != '3' || (payload[1] && payload[1] != ',')) return 2;
         if (!bytes || bytes < size_t(atoi(settings.read(2)))) return 11;
         prefix = ",3,";
         state = &servo3;
@@ -60,5 +58,5 @@ inline unsigned handleX(size_t bytes, const char *payload, bool broadcast,
         if (state == &servo3) setServo(*state);
         else logEvent("%s%d (simulated, B2S %u)", prefix, next, unsigned(bytes));
     }
-    return broadcast ? XSilent : 0;
+    return 0;
 }

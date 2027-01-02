@@ -138,7 +138,6 @@ private:
             Settings::Result result = settings.write(index, value);
             if (result != Settings::Ok)
                 return error(result == Settings::Invalid ? 12 : 13, bytes);
-            if (quiet) return Silent;
         }
         return respond(bytes, "U%d,%s", index, settings.read(index));
     }
@@ -170,7 +169,8 @@ private:
         const size_t start = addressLength + 1;
         if (strlen(frame) <= start) return Silent;
         char *cmd = frame + start;
-        quiet = broadcast || *cmd == 'S';
+        // ?A uses a pulse. Unsupported broadcasts have no text responder.
+        quiet = *cmd == 'S' || (broadcast && !strchr("IUMRDTX", *cmd));
         size_t bytes = 0;
         char *at = strchr(frame, '@');
         if (at) {
@@ -194,7 +194,7 @@ private:
     Action dispatch(char *cmd, bool broadcast, size_t bytes) {
         if (*cmd == 'T') {
             if (cmd[1]) return error(12, bytes);
-            return broadcast ? Silent : respond(bytes, "T");
+            return respond(bytes, "T");
         }
         if (*cmd == 'U') {
             if (bytes < size_t(atoi(settings.read(2))) ||
@@ -206,9 +206,7 @@ private:
             // Reserve >255X, @ plus 22 Base64 characters, CR and a terminator.
             char payload[sizeof reply - 5 - 23 - 1] = {};
             unsigned code = handleX(bytes, cmd + 1, broadcast, payload, sizeof payload);
-            if (code == XSilent) return Silent;
             if (code) return error(code, bytes);
-            if (broadcast) return Silent;
             for (char c : payload) {
                 if (!c) return respond(bytes, "X%s", payload);
                 if (c < ' ' || c > '~' || strchr("$>@", c)) return error(12, bytes);

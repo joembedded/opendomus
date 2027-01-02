@@ -49,9 +49,11 @@ def test_node(bus):
     exchange(bus, frame("$0I0") + b"\n", frame(ident))
     for size in [0, *range(2, 17)]:
         exchange(bus, frame(f"$#{mac}I2", size), frame(">0I2,3,12", size))
-    for cmd in ["$1I", "$00I", "$?I@AAAA", "$0I@", "$0I@@bad", "$?I3",
+    for cmd in ["$1I", "$00I", "$0I@", "$0I@@bad",
                 "$#FFFFFFFFFFFFFFFFI", "$?Z", "$?Q", "$?K", "$?A"]:
         exchange(bus, frame(cmd), b"")
+    exchange(bus, frame("$?I@AAAA"), frame(">0E,10", 3))
+    exchange(bus, frame("$?I3"), frame(">0E,2"))
     for cmd in ["$0Q", "$0K", "$0A", "$0Z", "$0Y,1"]:
         exchange(bus, frame(cmd), frame(">0E,1"))
     for index in range(3, 10):
@@ -92,7 +94,7 @@ def test_x_demo(bus, mac):
     check("0X,3,1", "E,11", 0)
     check("0X,3,1", "E,11", 11)
     exchange(bus, b"$0X,3,1@AAAA\r", frame(">0E,10", 3))
-    exchange(bus, frame("$?X,3,1", 12), b"")
+    exchange(bus, frame("$?X,3,1", 12), frame(">0E,2", 12))
     check("0X,FEED,123", "E,1")
     check("0X,4,50", "E,2")
     for value in ["", "-1", "101", "3,4"]:
@@ -112,7 +114,7 @@ def test_x_policy(bus):
     exchange(bus, b"$0XLED=0@AAAA\r", frame(">0E,10", 3))
     ask("LED", 2, "XLED=1")
     ask("LED=0", 0, "XLED=0")
-    exchange(bus, frame("$?XServo1=63", 3), b"")
+    exchange(bus, frame("$?XServo1=63", 3), frame(">0XServo1=63", 3))
     ask("Servo1", 3, "XServo1=63")
     for size in (0, 2):
         ask("Servo1=1", size, "E,11")
@@ -137,7 +139,7 @@ def test_x_feedback(bus, mac, port):
         assert b"rx=on log=on" in key(b"v")
         try:
             request = frame("$?XServo1=63", 3)
-            exchange(bus, request, b"")
+            exchange(bus, request, frame(">0XServo1=63", 3))
             lines = usb.read(512)
             assert b" RX " + request[:-1] in lines, lines
             assert b"Servo1=63 (simulated, B2S 3)" in lines, lines
@@ -163,7 +165,7 @@ def check_logged_commands(bus, mac, usb):
     exchange(bus, frame("$0S9", 2), b"")
     exchange(bus, frame("$?S9", 3), b"")
     exchange(bus, frame("$0D0", 3), None)
-    # A read, rejected command or broadcast must not report a move.
+    # A read or rejected command must not report a move.
     lines = usb.read(2048).splitlines()
     requests = [line.split(b" RX ", 1)[1] for line in lines if b" RX " in line]
     expected_rx = [frame(cmd, size)[:-1] for cmd, size in [
@@ -307,7 +309,7 @@ def test_interrupts(bus, mac):
     start()
     exchange(bus, b"$0T@AAAA\r", frame(">0E,10", 3), awake=True)
     check_data(bus.read_until(b"\r", 224), "D12", 3)
-    exchange(bus, frame("$?T"), b"", awake=True)
+    exchange(bus, frame("$?T"), frame(">0T"), awake=True)
     start("0M", 900)
     exchange(bus, frame("$0I2"), frame(">0I2,3,12"), awake=True)
     quiet(1)
@@ -322,7 +324,7 @@ def test_interrupts(bus, mac):
 
 
 def test_settings(bus, mac, x_demo):
-    # Explicit opt-in only. Target the single factory-configured board by MAC.
+    # Explicit opt-in only. Broadcast writes require a single factory-configured board.
     def query(command, reply, size=12, address=0):
         request = frame(f"$#{mac}{command}", size)
         exchange(bus, request, frame(f">{address}{reply}", size))
@@ -340,6 +342,9 @@ def test_settings(bus, mac, x_demo):
     text = "0123456789ABCDEF,-0.125 12345678"
     assert len(text) == 32
     try:
+        exchange(bus, frame("$?U3,123", 12), frame(">0U3,123", 12))
+        exchange(bus, frame("$?U3", 12), frame(">0U3,123", 12))
+        exchange(bus, frame("$?U3,", 12), frame(">0U3,", 12))
         query("U1,6", "U1,6")
         test_access_levels(bus, 6)
         if x_demo:
@@ -348,7 +353,7 @@ def test_settings(bus, mac, x_demo):
         query("U1,3", "U1,3")
         query("U19," + text, "U19," + text, 16)
         query("U19", "U19," + text)
-        query("U0,255", "U0,255", address=255)
+        exchange(bus, frame("$?U0,255", 12), frame(">255U0,255", 12))
         exchange(bus, frame("$0I"), b"")
         exchange(bus, frame("$255I2"), frame(">255I2,3,12"))
         exchange(bus, frame("$255R9,1", 3), frame(">255W,8,100", 3))
@@ -369,6 +374,7 @@ def test_settings(bus, mac, x_demo):
         query("U0,0", "U0,0", 16)
         query("U1,3", "U1,3", 16)
         query("U2,12", "U2,12", 16)
+        query("U3,", "U3,", 16)
         query("U19,", "U19,", 16)
     query("I2", "I2,3,12", 0)
     print("Settings tests passed. Factory values restored.")

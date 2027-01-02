@@ -68,7 +68,7 @@ Die direkte MAC-Adresse ist für Einzelanfragen zugelassen. Führende Nullen der
 
 **Direkt nach `>` steht in jeder gerahmten Antwort die aktuelle dezimale Kurzadresse des Knotens.** Das gilt auch für Fehlerantworten sowie für Antworten auf MAC- und Broadcast-Anfragen. Die Zieladresse `#…` oder `?` erscheint dort nie.
 
-Ein Broadcast darf keine konkurrierenden Textantworten auslösen. Bei `I`, `M`, `R`, `D` und beim Lesen mit `U` ist `?` daher nur mit genau einem antwortenden Knoten zulässig. Für parallele Messungen mehrerer Knoten dient `?S` mit anschließendem Einzelabruf über `D0`. `*` ist keine Broadcast-Adresse.
+Bei `?` und mehrfach vergebener Kurzadresse können Bestätigungen, Messdaten und Fehlerantworten kollidieren. Für eine eindeutige Zuordnung die [MACs mit `?A` ermitteln](opendomus_busscan_arbitrierung.md) und die Knoten über `#<MAC>` einzeln ansprechen. Für parallele Messungen mehrerer Knoten dient `?S` mit anschließendem Einzelabruf über `D0`. `*` ist keine Broadcast-Adresse.
 
 Im Normalfall folgt auf eine Anfrage eine Antwortzeile. Der Master prüft, ob die Kurzadresse des antwortenden Knotens und das Antwortkommando zur offenen Anfrage passen. Dabei gelten die folgenden Besonderheiten des Befehlssatzes.
 
@@ -79,16 +79,14 @@ Im Normalfall folgt auf eine Anfrage eine Antwortzeile. Der Master prüft, ob di
 | `R` | Einmal `W`, dann automatisch `Dk` bis `D0`. Zwischen den Frames hat der Master Vorrang. |
 | `S` | Stille Messung auch bei Broadcast. Es gibt keine Antwort, auch im Fehlerfall. Ergebnis mit `D` oder `D0` abrufen. |
 | `D` oder `D0` | Letzten abgeschlossenen Datensatz mit bis zu zehn Werten lesen. Alle Programme teilen sich einen Puffer. |
-| `U` | Ohne Komma lesen, mit Komma schreiben. Ein Schreib-Broadcast bleibt ohne Antwort. |
-| `X` | Die Anwendung bestimmt je Funktion die Mindestprüflänge und kann auf eine Antwort verzichten. Broadcasts bleiben ohne Textantwort. |
-| `T` | Messauftrag stoppen. Einzelbestätigung `T`, Broadcast still. |
+| `U` | Ohne Komma lesen, mit Komma schreiben. Jeder Knoten muss mindestens `U0` unterstützen. Auch bei `?` bestätigt er den gespeicherten Wert wie beim Lesen. |
+| `X` | Die Anwendung bestimmt je Funktion die Mindestprüflänge. Sie antwortet auch bei `?` mit `X` oder `E`. |
+| `T` | Messauftrag stoppen. Jeder angesprochene Knoten bestätigt mit `T`, auch bei `?T`. |
 | `U0` | Nach erfolgreichem Adresswechsel bestätigt der Knoten mit der neuen Kurzadresse. Bei einem abgelehnten Wechsel behält er die bisherige Kurzadresse auch in der Fehlerantwort bei. |
 | `A` | Beim Broadcast melden sich passende Knoten durch einen gemeinsamen HIGH-Puls auf ODB. Der Puls hat weder `>` noch Prüffeld. |
-| `K` | Optionale Alarmabfrage per Broadcast `?K`. Knoten mit aktivem Alarm melden sich durch einen HIGH-Puls ohne Textantwort. |
-| `Q` | Optionale Stummschaltung für die Suche. Der Broadcast `?Q` bleibt ohne Antwort. Einzelheiten dieser Erweiterung müssen die Teilnehmer vorab vereinbaren. |
-| `E` | Eine vollständige Einzelanfrage mit erwarteter Textantwort erhält bei einem Fehler einen Fehlerframe (Abschnitt 4). |
+| `E` | Bei Ablehnung einer Anfrage mit Antwortpflicht sendet der Knoten auch bei `?` einen Fehlerframe (Abschnitt 4). |
 
-Der XIAO unterstützt `K` und `Q` nicht. Bei Einzeladressierung meldet er für beide `E,1`, bei Broadcast bleibt er still.
+Die für Erweiterungen vorgesehenen Befehle `K` und `Q` unterstützt der XIAO nicht. Bei Einzeladressierung meldet er für beide `E,1`, bei Broadcast bleibt er still.
 
 `W` und `E` sind ausschließlich Antworten. `D` kann eine Anfrage oder eine Antwort sein. Bei automatischen Antworten auf `R` zählt die Zahl hinter `D` die verbleibenden Messungen. Als Abfrage sind nur `D` und `D0` unterstützt. Die [Messkommandos](opendomus_mess_kommandos_mrsd.md) beschreiben die Zuordnung.
 
@@ -139,11 +137,11 @@ Bei vorhandenem Tag berechnet der Sender BLAKE2s mit der gewünschten Ausgabelä
 
 **Prüflänge der Antwort.** Ohne Tag in der Anfrage entfallen Tag und `@` auch in der Antwort. Mit Tag berechnet der Knoten für jede Antwort einen eigenen Tag mit mindestens der Prüflänge der Anfrage und der konfigurierten Antwortmindestlänge. Das gilt auch für `W` und sämtliche späteren Datenframes bei `M` und `R`. Erfordert die Anwendung geprüfte Messwerte, muss bereits die auslösende Anfrage einen Tag enthalten. Der Master verwirft Antworten mit abweichendem Prüfmodus oder zu kurzem Tag. Der XIAO verwendet bei dekodierbarem Tag genau die Prüflänge der Anfrage. `U1` und `U2` sind Mindestlängen für Anfragen. Bei der Fehlermeldung zu einem zu kurzen, aber gültigen Tag verlängert der XIAO den Antworttag daher nicht.
 
-**Fehler bei einer Einzelanfrage an die eigene Kurzadresse oder MAC.** Bei ungültiger Base64-Kodierung oder falscher Prüfsumme antwortet der Knoten mit `E,10`, bei fehlendem Pflicht-Tag oder einem zu kurzen zulässigen Tag mit `E,11`. Auch Fehlerantworten tragen nur dann einen Tag, wenn die Anfrage einen enthielt. Bei nicht dekodierbarem Tag gilt die konfigurierte Fehlerprüflänge. Das Kommando wird nicht ausgeführt. Die Ausnahmen für stille Kommandos, Broadcasts und den Rahmenfilter stehen im nächsten Abschnitt.
+**Fehler bei Anfragen an die eigene Kurzadresse, MAC oder `?`.** Bei ungültiger Base64-Kodierung oder falscher Prüfsumme antwortet der Knoten mit `E,10`, bei fehlendem Pflicht-Tag oder einem zu kurzen zulässigen Tag mit `E,11`. Auch Fehlerantworten tragen nur dann einen Tag, wenn die Anfrage einen enthielt. Bei nicht dekodierbarem Tag gilt die konfigurierte Fehlerprüflänge. Das Kommando wird nicht ausgeführt. Die Ausnahmen für `S`, `?A` und den Rahmenfilter stehen im nächsten Abschnitt.
 
 ### Fehlerframe für alle Knotentypen
 
-`E` kennzeichnet eine Antwort. Der Master braucht dafür keinen eigenen Fehlerabruf. Kann ein Knoten eine korrekt gerahmte Einzelanfrage mit erwarteter Textantwort nicht ausführen, sendet er genau einen Fehlerframe. `S` und Broadcasts bleiben auch bei Fehlern ohne Fehlerframe. Bei `X` kann die Anwendung still bleiben. Ein passendes `E` beendet die Erwartung für die betroffene Anfrage. Ein `E,10` zu einem fehlerhaft übertragenen Stoppbefehl bestätigt keinen Abbruch. Die alte Serie läuft nach der Ruhezeit weiter.
+`E` kennzeichnet eine Antwort. Der Master braucht dafür keinen eigenen Fehlerabruf. Lehnt ein Knoten eine korrekt gerahmte Anfrage zu einem implementierten Befehl ab, sendet er genau einen Fehlerframe. Das gilt auch bei `?`. Nur `S` und `?A` bleiben immer ohne Fehlerframe. Ein passendes `E` beendet die Erwartung für die betroffene Anfrage. Ein `E,10` zu einem fehlerhaft übertragenen Stoppbefehl bestätigt keinen Abbruch. Die alte Serie läuft nach der Ruhezeit weiter.
 
 ```text
 ><Kurzadresse>E,<Fehlernummer>[@<Tag>]<CR>
@@ -155,10 +153,12 @@ Die Nummer ist eine **positive Dezimalzahl** ohne Vorzeichen und ohne führende 
 | --- | --- | --- |
 | `E,1` | Kommando unbekannt oder nicht implementiert | Ein Knoten ohne Aktorfunktion erhält ein gültig geprüftes `X`. |
 | `E,2` | Unterkommando, Programm, Register oder Parameterindex nicht unterstützt | Der Master fordert mit `D1` bis `D9` ein weiteres Messregister an. Auch reservierte `I3` bis `I9` fallen hierunter. |
+| 3–9 | Frei für neue Fehler | Bis zur Definition nicht senden |
 | `E,10` | Tag falsch oder nicht dekodierbar | Prüfsumme stimmt nicht mit der Anfrage überein. |
 | `E,11` | Pflicht-Tag fehlt oder ist zu kurz | Messbefehl ohne Tag bei `U1=3`. |
 | `E,12` | Syntax oder Wert unzulässig | `D10` hat zwei Ziffern, `U0,256` liegt außerhalb des Wertebereichs. |
 | `E,13` | Speicherung fehlgeschlagen | Der zurückgelesene Parameterblock stimmt nicht mit den Schreibdaten überein. |
+| 14–19 | Frei für neue Fehler | Bis zur Definition nicht senden |
 | `E,20` | Register vorhanden, noch kein Ergebnis | `D0` nach Neustart vor der ersten Messung. |
 | `E,21` | Knoten oder Messwertpuffer beschäftigt | Der XIAO V0.3 beendet den laufenden Messauftrag. |
 | `E,22` | Datenleitung bleibt LOW | Kurzschluss nach GND oder fehlender Pull-up möglich |
@@ -175,7 +175,7 @@ Die Nummer ist eine **positive Dezimalzahl** ohne Vorzeichen und ohne führende 
 | `E,33` | Kalibrierung fehlt oder ist ungültig | Kalibrierwerte beschädigt |
 | `E,34` | Interner Sensorfehler | Selbsttest fehlgeschlagen |
 | `E,35` | Veralteter Messwert | Zulässiges Datenalter überschritten |
-| 36–39 | Reserviert für weitere Messfehler | Noch nicht senden |
+| ab 36 | Frei für neue Fehler, etwa weitere Messfehler | Bis zur Definition nicht senden |
 
 **Dieselben Fehlernummern gelten in Messfeldern.** Bei einem einzelnen fehlerhaften Kanal bleibt die Antwort ein gewöhnlicher Datenframe. Der Knoten schreibt `Err<Nummer>` an die betroffene Position. In `>9D,Err23,,,,18.188` fehlt die Antwort an Kanal 1, Kanal 2 bis 4 sind deaktiviert und Kanal 5 liefert 18,188 °C. Der Tag schützt den gesamten Frame einschließlich aller Kommas und Fehlertexte. Für den Ablauf gilt [Abschnitt 10 des Vertrags](protocol_contract.md#10-fehler).
 
@@ -186,7 +186,7 @@ $5D1<CR>    →    >5E,2<CR>
 $5D0<CR>    →    >5E,20<CR>
 ```
 
-Für den Wechsel des Messauftrags gilt die [Prüfreihenfolge des Vertrags](protocol_contract.md#4-empfang-und-abbruch). Bei fremder oder ungültiger Adresse, unvollständigem Frame, Überlauf, UART-Fehler, leerem oder mehrfachem Prüffeld erfolgt keine Antwort. Nach erfolgreicher Rahmen- und Tag-Prüfung meldet ein unbekanntes Kommando bei Einzeladressierung immer `E,1`, auch wenn der Buchstabe für eine spätere Erweiterung vorgesehen ist. Das gilt auch für einzeln adressierte `A`, `K` oder `Q`, wenn das Gerät sie in dieser Form nicht unterstützt. Der absichtlich stille Messstart `S` bleibt still. Broadcasts lösen nie Fehlerframes aus. Das verhindert gleichzeitig gesendete Fehlerantworten. Ein Fehlertext wie `Err123` in einem einzelnen Messfeld gehört zum Datensatz und ist kein Fehlerframe.
+Für den Wechsel des Messauftrags gilt die [Prüfreihenfolge des Vertrags](protocol_contract.md#4-empfang-und-abbruch). Bei fremder oder ungültiger Adresse, unvollständigem Frame, Überlauf, UART-Fehler, leerem oder mehrfachem Prüffeld erfolgt keine Antwort. Bei einer nicht implementierten Befehlsfamilie darf der Knoten schweigen. Die XIAO-Sketches melden nach erfolgreicher Rahmen- und Tagprüfung bei Einzeladressierung `E,1` und schweigen bei `?`. Das gilt auch für einzeln adressierte `A`, `K` oder `Q`, wenn das Gerät sie in dieser Form nicht unterstützt. Bei implementierten Familien wie `I` und `U` führt ein nicht unterstützter Index auch bei `?` zu `E,2`. Ein Fehlertext wie `Err123` in einem einzelnen Messfeld gehört zum Datensatz und ist kein Fehlerframe.
 
 Die Prüfsumme ohne Schlüssel dient der Erkennung von Übertragungsfehlern. Sie authentifiziert den Absender nicht und verhindert keine Wiederholung eines Befehls.
 
@@ -223,12 +223,12 @@ Das [Windows-Terminal](../code/terminal/od_term_de.md) sendet bei 9.600 Baud vor
 **Vorrang des Masters.** Vor einer neuen Masterübertragung mindestens 15 ms Busruhe und das jeweilige Antwortfenster beachten. Die erste Flanke einer Weckfolge zählt bereits als Sendebeginn. Das Terminal wartet 16 ms ab beobachteter Aktivität. Nach `W` und vor jedem weiteren automatischen Datenframe hält der Knoten mindestens 30 ms Ruhe ein (XIAO 50 ms). Neue Busaktivität startet diese Ruhezeit erneut. Bei einem sicher wachen Einzelziel soll der Master die Übernahme 15 bis 25 ms nach dem Antwort-CR direkt mit `$` beginnen. Der Befehl darf über die Pause hinausreichen. Eine vollständige passende Anfrage mit gültigem optionalem Tag beendet die alte Messung einschließlich `S`. Einzelheiten und Ausnahmen stehen im [Vertrag](protocol_contract.md#3-timing-und-buszugriff).
 
 * **Unmittelbare Antwort.** Das Startbit des `>` liegt zwischen 3 Tz und 100 Tz nach dem Anfrage-CR. Die Grenze gilt für den Beginn. Bis der UART das erste Byte meldet, vergeht noch etwa eine Zeichenzeit. Der Master berücksichtigt zusätzlich die lokale Verarbeitungslatenz und wartet bei begonnener Antwort bis CR oder zum Abbruch. Für `M` ohne `W` darf die direkte Antwort bis unmittelbar vor 300 ms beginnen. Für angekündigte Daten bei `M` und `R` gelten die Zeiten der [Messkommandos](opendomus_mess_kommandos_mrsd.md).
-* **Arbitrierungs- und Alarmpulse.** Für `?A` gelten bei 9.600 Baud die Zeitvorgaben der [Bus-Arbitrierung](opendomus_busscan_arbitrierung.md). Nach mindestens 5 ms Wartezeit folgen bei einem Treffer 30 ms HIGH. Der XIAO beginnt nach etwa 5,5 ms. Das Windows-Terminal wartet ab dem Echoende 65 ms. Das reicht für den XIAO. Knoten mit einem späteren Pulsbeginn können beim Scan übersehen werden. Die festen Zeiten sind auf 38.400 Baud nicht übertragbar. Bei der optionalen Alarmabfrage `?K` beginnt der HIGH-Puls frühestens nach 3 Tz, dauert üblicherweise 10 bis 50 Tz und endet innerhalb des 100-Tz-Fensters. Der Master überwacht den Pegel während des jeweiligen Auswertefensters und wertet die Pulse getrennt vom ASCII-Empfang aus. Mehrere Pulse dürfen sich überlagern.
+* **Arbitrierungspulse.** Für `?A` gelten bei 9.600 Baud die Zeitvorgaben der [Bus-Arbitrierung](opendomus_busscan_arbitrierung.md). Nach mindestens 5 ms Wartezeit folgen bei einem Treffer 30 ms HIGH. Der XIAO beginnt nach etwa 5,5 ms. Das Windows-Terminal wartet ab dem Echoende 65 ms. Das reicht für den XIAO. Knoten mit einem späteren Pulsbeginn können beim Scan übersehen werden. Die festen Zeiten sind auf 38.400 Baud nicht übertragbar. Der Master überwacht den Pegel während des jeweiligen Auswertefensters und wertet die Pulse getrennt vom ASCII-Empfang aus. Mehrere Pulse dürfen sich überlagern.
 * **Abgebrochene Frames.** Frames möglichst lückenlos senden. Nach 30 Tz ohne Aktivität muss der Knoten einen unvollständigen Frame verwerfen. Das Windows-Terminal lässt für den USB-Empfang 48 ms zu. Diese Frist gilt für eine Pause innerhalb des Frames, nicht für dessen Gesamtdauer. Eine lange Antwort kann insgesamt mehr als 100 Tz benötigen. Auch nach einem Überlauf wartet der Master auf das Ende der laufenden Übertragung oder auf diese Ruhezeit, bevor er wieder sendet.
 
 ### Besonderheit bei der Gerätesuche
 
-Der XIAO und das Windows-Terminal verwenden zur Suche ausschließlich `A`. Bei Geräten mit der optionalen Erweiterung `Q` kann eine Stummschaltung beim Einschlafen enden. Bei einem Suchfenster von mehr als 30 Tz kann ein Knoten mit 30 Tz Ruhezeit seine Stummschaltung bereits verlieren. **Für die Suche empfiehlt sich deshalb**, bereits gefundene Kennungen durch die Auswahl der nachfolgenden MAC-Bereiche für `A` auszuschließen. Bei aufsteigender Suche beginnt der nächste Bereich oberhalb der zuletzt gefundenen Kennung. Nach der größten 64-Bit-Kennung ist die Suche beendet.
+Der XIAO und das Windows-Terminal verwenden zur Suche ausschließlich `A`. **Für die Suche empfiehlt sich**, bereits gefundene Kennungen durch die Auswahl der nachfolgenden MAC-Bereiche für `A` auszuschließen. Bei aufsteigender Suche beginnt der nächste Bereich oberhalb der zuletzt gefundenen Kennung. Nach der größten 64-Bit-Kennung ist die Suche beendet.
 
 ## 6. Umsetzung auf Arduino und Zephyr
 

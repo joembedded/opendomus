@@ -26,7 +26,7 @@ Für alle Plattformen gelten dieselben Regeln für elektrische Pegel, Frames, Ti
 
 Die Topologie darf Linie, Stern, Baum oder eine Kombination sein. Pegel, Flanken und Aufwachzeiten müssen an allen Teilnehmern eingehalten werden. Für Leitungslänge, Teilnehmerzahl und Versorgung gibt es keine paketbezogene Garantie. Dimensionierung und abweichende, gemeinsam vereinbarte Pegelbänder behandelt die [Hardwarebeschreibung](opendomus_hardware_spezifikation_physical_layer.md).
 
-Genau **ein aktiver Master** bestimmt den Verkehr. Mehrere Master müssen sich außerhalb von ODB koordinieren. Gleichzeitige Textsender sind unzulässig. Nur die ausdrücklich vereinbarten Erkennungspulse dürfen sich überlagern. V0.3 enthält weder Baudratenwechsel noch Binärblockmodus.
+Genau **ein aktiver Master** bestimmt den Verkehr. Mehrere Master müssen sich außerhalb von ODB koordinieren. Gleichzeitige Textantworten können zu [Kollisionen](#2-frames-und-adressen) führen. Bei der Arbitrierung ist die Überlagerung der Suchpulse beabsichtigt. V0.3 enthält weder Baudratenwechsel noch Binärblockmodus.
 
 ## 2. Frames und Adressen
 
@@ -51,7 +51,9 @@ Spitze Klammern stehen für Platzhalter, eckige für optionale Teile. `<CR>` ist
 2. Nach dem Ziel beginnt der Befehl unmittelbar mit `A` bis `Z`. Der erste Buchstabe wählt die Befehlsfamilie. Der Befehl darf mehrere Zeichen umfassen, etwa `I2`, `M9`, `R2,999` oder `XServo1=63`. Keine allgemeine Zerlegung an Ziffern, Komma, Gleichheitszeichen oder Leerraum. Groß- und Kleinschreibung sind relevant.
 3. Befehle und Antwortinhalte bestehen aus druckbarem ASCII `0x20–0x7E` ohne `$`, `>` und `@`. Es gibt keine Escape-Sequenzen. In definierten ganzzahligen Steuerfeldern sind nur Dezimalziffern ohne Vorzeichen und ohne führende Nullen zulässig, außer dem Wert `0` selbst. Messwerte und freie Texte folgen den jeweiligen Feldregeln.
 4. Antworten tragen immer die **aktuelle Kurzadresse**, auch nach `#` und `?`. Bei erfolgreichem `U0`-Wechsel gilt bereits die neue, bei einem Fehler die alte Adresse. Kein `?`, `#` oder `*` als Antwortadresse.
-5. `?` adressiert alle Knoten. Bei einem Befehl mit Textantwort (`I`, `M`, `R`, `D`, `U` lesen) darf der Master es nur verwenden, wenn genau ein Teilnehmer antworten kann. Alle Fehler auf Broadcasts bleiben still. `*` ist keine Zieladresse.
+5. `?` adressiert alle Knoten. Jeder angesprochene Knoten beantwortet implementierte Befehle nach denselben Regeln wie bei seiner Kurzadresse oder MAC. Ausnahmen sind die stille Messung `S` und die Arbitrierung `?A`. `*` ist keine Zieladresse.
+
+**Kollisionen.** Bei `?` oder mehrfach vergebener Kurzadresse können sich Textantworten überlagern. Eine lesbare Antwort bestätigt dann nicht, dass alle Knoten den Befehl ausgeführt haben. Für eine eindeutige Zuordnung nach Busruhe die [Arbitrierung mit `?A`](#9-teilnehmersuche) verwenden, jeden Knoten über `#<MAC>` einzeln abfragen und bei Bedarf mit `U0` eindeutige Kurzadressen vergeben. Bei unklarer Schreibbestätigung den gespeicherten Wert je MAC prüfen.
 
 ## 3. Timing und Buszugriff
 
@@ -60,7 +62,7 @@ Spitze Klammern stehen für Platzhalter, eckige für optionale Teile. `<CR>` ist
 | Kürzel | Bedeutung | Funktion |
 | --- | --- | --- |
 | `W` | Wait | Der Knoten kündigt die Anzahl der Werte und die Messdauer in Millisekunden an. |
-| `T` | Terminate | Der Master stoppt eine Messung oder Messreihe. Ein einzeln adressierter Knoten bestätigt mit `T`. |
+| `T` | Terminate | Der Master stoppt eine Messung oder Messreihe. Jeder angesprochene Knoten bestätigt mit `T`. |
 | `E` | Error | Der Knoten meldet einen Fehler mit Fehlernummer. |
 | `M` | Measure | Der Master startet eine Einzelmessung mit automatischer Datenausgabe. |
 | `R` | Repeat | Der Master startet eine Messreihe mit der angegebenen Zahl zusätzlicher Wiederholungen. |
@@ -121,7 +123,7 @@ Der **Abbruch** verwirft die laufende Wandlung und alle ausstehenden automatisch
 
 Die Übernahme geschieht **nach erfolgreicher Rahmen- und Tagprüfung, vor der funktionsspezifischen Mindestlänge und Parameterprüfung**. Auch ein unbekannter Befehl oder ein korrekt übertragenes Kommando mit zu wenigen Prüfbytes beendet den bisherigen Messauftrag. Die abgelehnte Funktion wird nicht ausgeführt. Ein einzelnes `$`, eine unvollständige Adresse, ein defekter Tag oder ein fremdes Ziel stoppen keinen Auftrag. Ein fehlerhafter Tag kann `E,10` auslösen. Die alte Serie läuft dann nach der Ruhezeit weiter. Ein Broadcast betrifft alle empfangenden Knoten, auch wenn die neue Funktion still bleibt oder bei `?A` nur ein Teil der Knoten pulst.
 
-**Reiner Stopp.** `$<Ziel>T[@<Tag>]<CR>` ohne Parameter beendet den Auftrag. Eine Einzelanfrage liefert `><Kurzadresse>T[@<Tag>]<CR>`, auch im Leerlauf. `$?T` stoppt alle ohne Antwort. Zusätzliche Zeichen nach `T` ergeben `E,12`. Der Stopp betrifft Messung und periodische Ausgabe. Für eine physische Aktorbewegung muss die Anwendung eine eigene Funktion definieren.
+**Reiner Stopp.** `$<Ziel>T[@<Tag>]<CR>` ohne Parameter beendet den Auftrag. Jeder angesprochene Knoten bestätigt mit `><Kurzadresse>T[@<Tag>]<CR>`, auch bei `?T` und im Leerlauf. Zusätzliche Zeichen nach `T` ergeben `E,12`. Der Stopp betrifft Messung und periodische Ausgabe. Für eine physische Aktorbewegung muss die Anwendung eine eigene Funktion definieren.
 
 ## 5. Integrität
 
@@ -149,22 +151,24 @@ Jede Antwort einschließlich `W`, jedes automatisch gesendete `D` und jeder Fehl
 
 ## 6. Befehlssatz
 
-Die Tabellen zeigen jeweils den Teil zwischen Adresse und Prüffeld bzw. CR. `[n]` bedeutet eine optionale einzelne Programmziffer, `k` eine Anzahl. Unbekannte Familien liefern bei Einzelanfragen `E,1`. `W` und `E` sind ausschließlich Antworten.
+Die Tabellen zeigen jeweils den Teil zwischen Adresse und Prüffeld bzw. CR. `[n]` bedeutet eine optionale einzelne Programmziffer, `k` eine Anzahl. Jeder Knoten muss mindestens `U0` zum Lesen und Ändern seiner Kurzadresse unterstützen. `W` und `E` sind ausschließlich Antworten.
 
-| Anfrage | Erfolgsantwort | Verhalten bei `?` |
-| --- | --- | --- |
-| `I` oder `I0` | `I0,<Beschreibung>,<Firmware>` | Ein Textsender |
-| `I1` | `I1,<MAC>,P0.3` | Ein Textsender |
-| `I2` | `I2,<U1>,<U2>` | Ein Textsender |
-| `U<i>` | `U<i>,<Wert>` | Ein Textsender |
-| `U<i>,<Wert>` | `U<i>,<gespeicherter Wert>` | Schreiben ohne Antwort |
-| `M[n]` | optional `W`, dann `D,<Daten>` | Ein Textsender |
-| `R[n],k` | einmal `W`, dann `Dk,<Daten>` bis `D0,<Daten>` | Ein Textsender |
-| `S[n]` | keine | Alle starten still |
-| `D` oder `D0` | `D,<Daten>` bzw. `D0,<Daten>` | Ein Textsender |
-| `T` | `T` | Alle stoppen still |
-| `X<Text>` | `X<Antworttext>` oder anwendungsabhängig still | Anwendung entscheidet, stets still |
-| `A,<low>,<high>` | nur als `?A` definiert | Gemeinsamer Puls bei Treffer |
+**Antwortpflicht.** Jeder Knoten muss auf eine vollständig gerahmte Anfrage zu einem implementierten Befehl mit der vorgesehenen Antwort oder einem [Fehler `E`](#10-fehler) reagieren. Das gilt für die eigene Kurzadresse, die eigene MAC und `?`. Nur `S` bleibt immer still und `?A` verwendet ausschließlich den Suchpuls. Bei einer nicht implementierten Befehlsfamilie darf der Knoten schweigen, etwa bei `R` ohne Serienfunktion. Die XIAO-Sketches melden in diesem Fall bei Kurzadresse oder MAC `E,1` und schweigen bei `?`. Ein nicht unterstützter Index innerhalb einer implementierten Familie ergibt `E,2`, außer beim stillen `S`.
+
+| Anfrage | Erfolgsantwort je Knoten (auch bei `?`) |
+| --- | --- |
+| `I` oder `I0` | `I0,<Beschreibung>,<Firmware>` |
+| `I1` | `I1,<MAC>,P0.3` |
+| `I2` | `I2,<U1>,<U2>` |
+| `U<i>` | `U<i>,<gespeicherter Wert>` |
+| `U<i>,<Wert>` | `U<i>,<gespeicherter Wert>` nach erfolgreichem Schreiben |
+| `M[n]` | optional `W`, dann `D,<Daten>` |
+| `R[n],k` | einmal `W`, dann `Dk,<Daten>` bis `D0,<Daten>` |
+| `S[n]` | keine, auch bei Fehlern |
+| `D` oder `D0` | `D,<Daten>` bzw. `D0,<Daten>` |
+| `T` | `T` auch im Leerlauf |
+| `X<Text>` | `X<Antworttext>` |
+| `A,<low>,<high>` | nur als `?A` definiert, gemeinsamer Puls bei Treffer |
 
 ### Identifikation
 
@@ -172,7 +176,7 @@ Die Tabellen zeigen jeweils den Teil zwischen Adresse und Prüffeld bzw. CR. `[n
 
 ### Nichtflüchtige Parameter
 
-Das erste Komma nach dem Index unterscheidet Schreiben von Lesen. Der gesamte Rest vor dem Prüffeld ist ein einzelner Wert einschließlich weiterer Kommas und Leerzeichen. Eine Bestätigung setzt erfolgreiche dauerhafte Speicherung voraus. Identische Werte werden ohne erneutes Schreiben bestätigt. Bei Fehler bleibt der alte Wert wirksam. Eine neue Prüflänge gilt ab der nächsten Anfrage.
+Das erste Komma nach dem Index unterscheidet Schreiben von Lesen. Der gesamte Rest vor dem Prüffeld ist ein einzelner Wert einschließlich weiterer Kommas und Leerzeichen. Nach erfolgreicher dauerhafter Speicherung liefert der Knoten denselben Index und Wert wie beim Lesen. So ergeben `?U3,123` und das folgende `?U3` bei Adresse 0 jeweils `>0U3,123` (Prüffelder und CR hier weggelassen). Identische Werte werden ohne erneutes Schreiben bestätigt. Bei Fehler bleibt der alte Wert wirksam. Eine neue Prüflänge gilt ab der nächsten Anfrage.
 
 | Parameter | Bedeutung | XIAO |
 | --- | --- | --- |
@@ -181,7 +185,7 @@ Das erste Komma nach dem Index unterscheidet Schreiben von Lesen. Der gesamte Re
 | `U2` | Mindestlänge Klasse 2, `0…16` | `12` |
 | `U3` bis `U19` | gerätespezifische Texte, auch leer | 0 bis 32 ASCII-Zeichen, zunächst leer |
 
-Der XIAO akzeptiert Indizes `0…65535`. Ab 20 gilt `E,2`, bei Syntaxfehler oder größerer Zahl `E,12`. `U3,` löscht den Text. `U0,`, `U1,` und `U2,` sind ungültig. Ein Broadcast-Schreibzugriff kann mehrere Teilnehmer gleich konfigurieren. Bei doppelten Kurzadressen über `#<MAC>U0,<neue Adresse>` einzeln adressieren und anschließend `I1` prüfen.
+Der XIAO akzeptiert Indizes `0…65535`. Ab 20 gilt `E,2`, bei Syntaxfehler oder größerer Zahl `E,12`. Beim Testsketch löscht `U3,` den Text. Der [1-Wire-Sketch](../code/arduino/xiao_samd21_1wire/README.md) verwendet `U3` und `U4` als numerische Masken und lehnt leere Werte dafür ab. `U0,`, `U1,` und `U2,` sind ungültig. Ein Broadcast-Schreibzugriff kann mehrere Teilnehmer gleich konfigurieren. Bei doppelten Kurzadressen über `#<MAC>U0,<neue Adresse>` einzeln adressieren und anschließend `I1` prüfen.
 
 ## 7. Messablauf
 
@@ -198,7 +202,7 @@ Programme `0…9`, ohne Ziffer Programm 0. Der Knoten hält **einen flüchtigen 
 
 `X` ist der Namensraum für **alle individuellen Funktionen**. Die Anwendung erhält die verifizierte Anzahl der Prüfbytes, den vollständigen Text ab dem ersten Zeichen hinter `X` bis vor `@` oder CR und die Information, ob ein Broadcast vorliegt. Ein leerer Text ist zulässig. Keine Ziffer, kein Komma und kein Leerzeichen werden entfernt.
 
-Die Anwendung bestimmt die erforderliche Prüflänge pro Funktion. Sie muss vor einer Zustandsänderung Zielart, Prüflänge, Syntax und Wertebereich prüfen. Bei Einzelanfragen kann sie mit `X` bestätigen, mit `E` einen Fehler melden oder still bleiben. Broadcasts erzeugen niemals Text. Nutzdaten unterliegen Abschnitt 2.
+Die Anwendung bestimmt die erforderliche Prüflänge pro Funktion. Sie muss vor einer Zustandsänderung Zielart, Prüflänge, Syntax und Wertebereich prüfen. Sie bestätigt mit `X` oder meldet mit `E` einen Fehler, auch wenn sie eine Funktion bei `?` ablehnt. Nutzdaten unterliegen Abschnitt 2.
 
 ### Beispiel der Arduino-Referenzimplementierung
 
@@ -209,15 +213,15 @@ unsigned handleX(size_t bytes, const char *payload, bool broadcast,
                  char *out, size_t capacity);
 ```
 
-Der Handler kann die Mindestprüflänge aus `settings.read(1)` oder `settings.read(2)` lesen. Bei Erfolg schreibt er die Antwort ohne `X` und mit abschließendem NUL nach `out`. Rückgabe `0` löst eine Bestätigung aus, `XSilent` unterdrückt sie, eine positive Fehlernummer erzeugt `E`. Der Buscode ergänzt Adresse, `X` bzw. `E`, optionalen Tag und CR.
+Der Handler kann die Mindestprüflänge aus `settings.read(1)` oder `settings.read(2)` lesen. Bei Erfolg schreibt er die Antwort ohne `X` und mit abschließendem NUL nach `out`. Rückgabe `0` löst eine Bestätigung aus, eine positive Fehlernummer erzeugt `E`. Der Buscode ergänzt Adresse, `X` bzw. `E`, optionalen Tag und CR.
 
 | Demo im XIAO | Mindestlänge für Lesen und Setzen | Antwort und Zielart |
 | --- | --- | --- |
 | `XLED`, `XLED=0`, `XLED=1` | 0 | `XLED=<0 oder 1>`, Broadcast akzeptiert |
 | `XServo1`, `XServo1=63` | `U1`, ab Werk 3 | `XServo1=<0…100>`, Broadcast akzeptiert |
-| `X3`, `X,3`, `X 3`, jeweils optional `,<0…100>` | `max(2,U2)`, ab Werk 12 | `X,3,<Wert>`, nur Einzelanfragen |
+| `X3`, `X,3`, `X 3`, jeweils optional `,<0…100>` | `max(2,U2)`, ab Werk 12 | `X,3,<Wert>`, bei `?` Ablehnung mit `E,2` |
 
-Alle drei Zustände sind unabhängig, starten mit null und bleiben im RAM. Es gibt keine PWM- oder GPIO-Ausgabe. `$?XServo1=63@LY0/<CR>` ruft `handleX(3, "Servo1=63", true, out, capacity)` auf. Bei `U1=3` speichert der XIAO 63 und bleibt still. Bei `U1=6` ändert er nichts. Nur ein späterer Einzelabruf bestätigt den gespeicherten Wert.
+Alle drei Zustände sind unabhängig, starten mit null und bleiben im RAM. Es gibt keine PWM- oder GPIO-Ausgabe. `$?XServo1=63@LY0/<CR>` ruft `handleX(3, "Servo1=63", true, out, capacity)` auf. Bei `U1=3` speichert der XIAO 63 und bestätigt mit `XServo1=63`. Bei `U1=6` meldet er `E,11` und lässt den Wert unverändert.
 
 ## 9. Teilnehmersuche
 
@@ -227,20 +231,22 @@ Alle drei Zustände sind unabhängig, starten mit null und bleiben im RAM. Es gi
 2. Für das vereinbarte Pulsfenster auf Aktivität achten. Bei Stille den Bereich überspringen. Ein Treffer bei gleichen Grenzen identifiziert genau eine MAC.
 3. Sonst mit vorzeichenlosen 64-Bit-Werten `mid = low + (high - low) / 2` ganzzahlig bilden. Erst `[low, mid]`, dann `[mid + 1, high]` prüfen. Der leere Bus braucht eine Anfrage, ein einziger Knoten 129. Anschließend kann der Master einzelne MACs abfragen und Kurzadressen vergeben.
 
-`K` (Alarmabfrage) und `Q` (temporäre Stummschaltung für die Suche) sind optionale Erweiterungen ohne verpflichtende Implementierung. Nur nach gemeinsamer Festlegung verwenden. `?K` verwendet bei aktivem Alarm einen gemeinsamen HIGH-Puls ab 3 Tz, typischerweise 10 bis 50 Tz lang, Ende spätestens nach 100 Tz. `?Q` bleibt still. Eine Stummschaltung kann mit dem Schlaf enden. Der Bereichsscan benötigt beides nicht. Der XIAO meldet bei einzeln adressiertem `A`, `K` oder `Q` jeweils `E,1` und ignoriert `?K` und `?Q` nach der Auftragsübernahme.
+Die XIAO-Sketches implementieren weder `K` (Alarmabfrage) noch `Q` (Stummschaltung). Beide Buchstaben sind für mögliche Erweiterungen vorgesehen. Die Bereichssuche benötigt sie nicht. Der XIAO meldet bei einzeln adressiertem `A`, `K` oder `Q` jeweils `E,1` und ignoriert `?K` und `?Q` nach der Auftragsübernahme.
 
 ## 10. Fehler
 
-Ein adressierter, vollständig gerahmter Einzelbefehl mit erwarteter Antwort liefert bei Ablehnung genau einen Frame `><Kurzadresse>E,<Nummer>[@<Tag>]<CR>`. Positive Dezimalzahl ohne Vorzeichen oder führende Null. Bei Broadcast, `S`, unsicherer Rahmung und fremden Adressen keine Fehlerantwort. `X` darf anwendungsspezifisch schweigen. Prüfreihenfolge gemäß Abschnitt 4 und 5. Die erste zutreffende Ablehnung beendet die Bearbeitung des neuen Befehls.
+Lehnt ein Knoten einen vollständig gerahmten Befehl mit Antwortpflicht ab, sendet er auch bei `?` genau einen Frame `><Kurzadresse>E,<Nummer>[@<Tag>]<CR>`. Positive Dezimalzahl ohne Vorzeichen oder führende Null. Bei `S`, `?A`, unsicherer Rahmung und fremden Adressen keine Fehlerantwort. Prüfreihenfolge gemäß Abschnitt 4 und 5. Die erste zutreffende Ablehnung beendet die Bearbeitung des neuen Befehls.
 
 | Nummer | Bedeutung |
 | ---: | --- |
 | 1 | Unbekannter oder nicht implementierter Befehl |
 | 2 | Nicht unterstütztes Unterkommando, Programm, Register, Kanal oder Parameter |
+| 3–9 | Frei für neue Fehler |
 | 10 | Falscher oder nicht dekodierbarer einzelner Tag |
 | 11 | Tag fehlt oder korrekter Tag ist zu kurz |
 | 12 | Syntax, Wert oder Anwendungsantwort ungültig |
 | 13 | Speicherung oder Rücklesekontrolle fehlgeschlagen |
+| 14–19 | Frei für neue Fehler |
 | 20 | Messregister vorhanden, noch kein Ergebnis |
 | 21 | Gerät beschäftigt. Der XIAO V0.3 bricht den bisherigen Messauftrag ab. |
 | 22 | Freigegebene Datenleitung bleibt LOW. Kurzschluss nach GND oder fehlender Pull-up möglich |
@@ -257,11 +263,13 @@ Ein adressierter, vollständig gerahmter Einzelbefehl mit erwarteter Antwort lie
 | 33 | Erforderliche Kalibrierung fehlt oder ist ungültig |
 | 34 | Sensor meldet einen internen Fehler |
 | 35 | Messwert veraltet, etwa nach Überschreiten des zulässigen Datenalters |
-| 36–39 | Für weitere Messfehler reserviert. Bis zur Definition nicht senden |
+| ab 36 | Frei für neue Fehler, etwa weitere Messfehler |
+
+**Vergabe.** Freie Nummern sind keinem bestimmten Zweck vorbehalten. Das Protokoll legt keine obere Grenze für Fehlernummern fest. Knoten dürfen eine neue Nummer erst senden, wenn ihre Bedeutung in dieser Tabelle festgelegt ist. Für `E,<Nummer>` und `Err<Nummer>` gilt dieselbe [Nummernliste](../code/opendomus_errors.h). Die `0` steht intern für Erfolg (`OD_OK`) und darf nie als Fehlernummer gesendet werden.
 
 ### Fehler einzelner Messfelder
 
-Für `E,<Nummer>` und `Err<Nummer>` gilt dieselbe [Nummernliste](../code/opendomus_errors.h). Bei einem Fehler in einem Messfeld steht dort `Err` unmittelbar gefolgt von der positiven Dezimalzahl ohne Vorzeichen und führende Nullen. Das Feld endet am nächsten Komma, am Tag oder am CR. Beispiel für einen ungültigen Parameter ist `E,12` für die gesamte Anfrage oder `Err12` für ein betroffenes Feld. Nummer 10 betrifft den ODB-Tag, Nummer 27 die Datenübertragung zwischen Sensor und Knoten.
+Bei einem Fehler in einem Messfeld steht dort `Err` unmittelbar gefolgt von der positiven Dezimalzahl ohne Vorzeichen und führende Nullen. Das Feld endet am nächsten Komma, am Tag oder am CR. Beispiel für einen ungültigen Parameter ist `E,12` für die gesamte Anfrage oder `Err12` für ein betroffenes Feld. Nummer 10 betrifft den ODB-Tag, Nummer 27 die Datenübertragung zwischen Sensor und Knoten.
 
 Ein Datensatz mit Feldfehlern gilt als abgeschlossen, auch wenn jedes aktive Feld einen Fehler meldet. Der Knoten speichert ihn wie andere Messwerte. Die Serie `R` läuft weiter. Bei `S` bleiben auch diese Fehler bis zum Abruf mit `D` oder `D0` still. Ein deaktivierter Kanal ist kein Fehler. Der Master soll unbekannte Nummern unverändert anzeigen. Bisherige freie Texte wie `Err` oder `ErrSensor` bleiben zulässige Feldinhalte ohne zugeordnete Nummer.
 
@@ -307,10 +315,16 @@ Für einen XIAO bleiben bei zwölf Prüfbytes `224 − 1 − 17 − 1 = 205` Zei
 
 ## 12. Prüffälle
 
-Die folgenden Sequenzen verwenden die Werkseinstellungen. `<CR>` jeweils durch ein einzelnes Byte ersetzen. Zeilen mit `$` stammen vom Master. Nach dem ersten Broadcast gibt es keine Antwort. Der letzte Abschnitt zeigt den Stopp nach `W` vor dem ersten Datensatz.
+Die folgenden Sequenzen verwenden die Werkseinstellungen. `<CR>` jeweils durch ein einzelnes Byte ersetzen. Zeilen mit `$` stammen vom Master. Am einzelnen Testknoten zeigen die ersten beiden Anfragen die identische Antwort beim Schreiben und Lesen mit zwölf Prüfbytes. Der letzte Abschnitt zeigt den Stopp nach `W` vor dem ersten Datensatz.
 
 ```text
+$?U3,123@09w9w0/pCzrKSnYZ<CR>
+>0U3,123@hoN/xDv4008CGI1R<CR>
+$?U3@L/EByW2l8zrcDNUb<CR>
+>0U3,123@hoN/xDv4008CGI1R<CR>
+
 $?XServo1=63@LY0/<CR>
+>0XServo1=63@Rin2<CR>
 $0XServo1@vSbY<CR>
 >0XServo1=63@Rin2<CR>
 
@@ -327,6 +341,9 @@ $0T@UF5V<CR>
 
 | Prüfung | Erwartung |
 | --- | --- |
+| `$?U3,123` ohne Tag mit CR | `>0E,11`. Der Wert bleibt unverändert. |
+| `?U0,5` mit zwölf Prüfbytes, bisher Adresse 0 | `>5U0,5` mit zwölf Prüfbytes |
+| `$?I3<CR>` und `$?T<CR>` bei Adresse 0 | `>0E,2<CR>` bzw. `>0T<CR>` |
 | `$0I@` oder `$0I@@bad` mit CR | Stille |
 | `$0I@AAAA` mit CR | `E,10` mit drei Prüfbytes |
 | `$0I@bad$0I2` mit CR | Nur `>0I2,3,12` |

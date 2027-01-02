@@ -40,6 +40,9 @@ def test_d10(bus, address, settings):
     def check(cmd, expected, size=3):
         exchange(bus, frame(f"${address}{cmd}", size), frame(f">{address}{expected}", size))
 
+    def broadcast(cmd, expected, size=12):
+        exchange(bus, frame(f"$?{cmd}", size), frame(f">{address}{expected}", size))
+
     check("I", "I0,XIAO-SAMD21-1Wire8Chan,V0.3", 0)
     check("I2", "I2,3,12", 0)
     reply = exchange(bus, frame(f"${address}U3", 12), None)
@@ -49,6 +52,16 @@ def test_d10(bus, address, settings):
     check("U4", "U4,0", 12)
     check("U3", "E,11")
     check("M1", "E,2")
+    broadcast("I3", "E,2", 0)
+    broadcast("M1", "E,2", 3)
+    broadcast("R", "E,12", 3)
+    broadcast("D0", "E,11", 0)
+    broadcast("T1", "E,12", 0)
+    broadcast("T", "T", 0)
+    broadcast("U3", f"U3,{mask}")
+    broadcast("U3,123", "E,11", 0)
+    broadcast("U3,0", "E,12")
+    broadcast("U3", f"U3,{mask}")
     wait = f"W,{mask.bit_length()},900"
     check("M", wait)
     values = sample(bus, address, mask)
@@ -67,6 +80,9 @@ def test_d10(bus, address, settings):
         sample(bus, address, mask)
     if settings:
         try:
+            broadcast("U3,123", "U3,123")
+            broadcast("U3", "U3,123")
+            broadcast("U3,123", "U3,123")
             for bad in ("3,0", "3,256", "4,-1", "4,01", "4,256", "3,"):
                 check("U" + bad, "E,12", 12)
             check("U3,16", "U3,16", 12)

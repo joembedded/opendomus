@@ -100,7 +100,13 @@ static void test_measurements(void)
     assert(new_address == 123 && target == 0);
     check_reply(">123U0,123", "U0,123", 12);
     assert(!pending);
-    check_reply("$?U3,x", "U3,x", 12);
+    check_reply("$?U3,123", "U3,123", 12);
+    assert(pending == 'U' && target == -1 && matches_reply("U3,123"));
+    check_reply(">9U3,123", "U3,123", 12);
+    assert(!pending);
+    check_reply("$?U0,42", "U0,42", 12);
+    assert(pending == 'U' && target == -1 && new_address == 42);
+    check_reply(">42U0,42", "U0,42", 12);
     assert(!pending);
     check_reply("$0D1", "D1", 3);
     check_reply(">0E,2", "E,2", 3);
@@ -119,7 +125,12 @@ static void test_measurements(void)
     check_reply(">0X,3,63", "X,3,63", 12);
     assert(!pending);
     check_reply("$?X,3,63", "X,3,63", 12);
+    assert(pending == 'X' && matches_reply("E,2"));
+    check_reply(">0E,2", "E,2", 12);
     assert(!pending);
+    check_reply("$?A,0000000000000000,ffffffffffffffff", "A,0000000000000000,ffffffffffffffff", 0);
+    assert(!pending && reserved_until);
+    reserved_until = 0;
     check_reply("$0K", "K", 0);
     assert(pending == 'K' && matches_reply("E,1"));
     check_reply(">0E,1", "E,1", 0);
@@ -152,6 +163,8 @@ static void test_takeover(void)
     check_reply("$?S2", "S2", 3);
     assert(!pending && !strcmp(job_address, "?"));
     check_reply("$?T", "T", 3);
+    assert(pending == 'T' && matches_reply("T"));
+    check_reply(">0T", "T", 3);
     assert(!pending);
     check_reply("$0XServo1=63", "XServo1=63", 3);
     assert(matches_reply("XServo1=63"));

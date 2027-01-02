@@ -22,7 +22,7 @@ Tab startet den Vollscan. F2 zeigt die gefundenen MAC-Adressen. Zum manuellen Te
 | `0I1` | `>0I1,<16 Hexziffern>,P0.3` |
 | `0I2` | `>0I2,3,12` |
 | `#b21e6cdbe1900666I` | Wie `0I0`, sofern die MAC zum Knoten passt |
-| `0I3` bis `0I9` | `>0E,2` bei Einzelanfrage, reserviert |
+| `0I3` bis `0I9` | `>0E,2` auch bei `?`, reserviert |
 
 Für einen wiederholbaren Einzelknotentest das Terminal mit Esc schließen. Der Test benötigt Python mit `pyserial` und einen Adapter, der das Echo und beim Break ein Nullbyte liefert.
 
@@ -60,7 +60,7 @@ Alle Programme teilen sich **ein flüchtiges Register für höchstens zehn Werte
 
 ## Freie Aktorbefehle mit X
 
-Der Anwendung gehört der gesamte Inhalt nach `X`. In [UserX.h](UserX.h) lässt sich `handleX` ersetzen. Der [Rahmen X](../../../docus/opendomus_aktoren_kommando_x.md) prüft jeden vorhandenen Tag. `handleX(bytes, payload, broadcast, out, capacity)` bestimmt die Mindestlänge pro Funktion. Die RAM-Demo akzeptiert `0XLED=1` ohne Tag und `?XServo1=63` ab `U1` Prüfbytes (ab Werk 3). `0XServo1` liest den Wert. Zum Ausprobieren mit `od_term.exe 8 12` zuerst `0X,3,63` senden und anschließend mit `0X3` lesen. Der Testknoten speichert die 63 Prozent bis zur nächsten Änderung oder zum Neustart im RAM. Bei geöffnetem USB-Monitor auf COM5 und eingeschaltetem Protokoll (`v`) erscheint beim Setzen `[12345 ms] Servo 3 (simulated) set to 63%` mit aktuellem Zeitstempel. Ein Lesezugriff löst keine Stellmeldung aus. Es läuft kein Servo-Treiber. Kanal 3 erfordert mindestens `max(2,U2)` Prüfbytes, ignoriert Broadcasts und liefert für andere Kanäle bei Einzeladressierung `E,2`. Unbekannte Kommandos liefern `E,1`.
+Der Anwendung gehört der gesamte Inhalt nach `X`. In [UserX.h](UserX.h) lässt sich `handleX` ersetzen. Der [Rahmen X](../../../docus/opendomus_aktoren_kommando_x.md) prüft jeden vorhandenen Tag. `handleX(bytes, payload, broadcast, out, capacity)` bestimmt die Mindestlänge pro Funktion. Die RAM-Demo akzeptiert `0XLED=1` ohne Tag und `?XServo1=63` ab `U1` Prüfbytes (ab Werk 3). `?XServo1=63` und die Abfrage `0XServo1` liefern bei Adresse 0 beide `>0XServo1=63`. Zum Ausprobieren mit `od_term.exe 8 12` zuerst `0X,3,63` senden und anschließend mit `0X3` lesen. Der Testknoten speichert die 63 Prozent bis zur nächsten Änderung oder zum Neustart im RAM. Bei geöffnetem USB-Monitor auf COM5 und eingeschaltetem Protokoll (`v`) erscheint beim Setzen `[12345 ms] Servo 3 (simulated) set to 63%` mit aktuellem Zeitstempel. Ein Lesezugriff löst keine Stellmeldung aus. Es läuft kein Servo-Treiber. Kanal 3 erfordert mindestens `max(2,U2)` Prüfbytes, lehnt Broadcasts mit `E,2` ab und liefert für andere Kanäle bei Einzeladressierung `E,2`. Unbekannte Befehlsfamilien liefern bei Einzeladressierung `E,1` und bleiben bei `?` still.
 
 ## Schlaf und USB-Diagnose
 

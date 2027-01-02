@@ -20,7 +20,7 @@ $?A,<lowMAC>,<highMAC>[@<Tag>]<CR>
 
 Beide Grenzen gehören zum Suchbereich. Jede Grenze besteht aus genau 16 Hexziffern (`0–9`, `a–f`) einschließlich führender Nullen, ohne `#`. Die untere Grenze darf die obere nicht überschreiten. Bei einer einzelnen Kennung sind beide gleich.
 
-`A` gehört zur Sicherheitsklasse 0. Ein Tag ist optional. Wenn vorhanden, muss er korrekt sein und 2 bis 16 Prüfbytes umfassen. Fehlerhafte Broadcasts bleiben stumm. Der Antwortpuls selbst enthält nie einen Tag. Der XIAO unterstützt `A` nur als Broadcast. Eine gültige Einzelanfrage mit `A` erhält `E,1`.
+`A` gehört zur Sicherheitsklasse 0. Ein Tag ist optional. Wenn vorhanden, muss er korrekt sein und 2 bis 16 Prüfbytes umfassen. Ein fehlerhaftes `?A` bleibt ohne Puls und ohne Fehlerframe. Der Antwortpuls selbst enthält nie einen Tag. Der XIAO unterstützt `A` nur als Broadcast. Eine gültige Einzelanfrage mit `A` erhält `E,1`.
 
 Beide Beispiele fragen den gesamten Adressraum ab. Das zweite verwendet drei Prüfbytes.
 

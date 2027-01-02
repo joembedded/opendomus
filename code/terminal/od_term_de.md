@@ -26,11 +26,11 @@ Bei aktivierter Prüfung sind gemäß [Layer 2, Abschnitt 4](../../docus/opendom
 
 | Eingabe | Funktion |
 | --- | --- |
-| `?I` und Eingabetaste | Identifikation per Broadcast, nur bei höchstens einem antwortenden Knoten verwenden |
+| `?I` und Eingabetaste | Identifikation per Broadcast. Mehrere Antworten können kollidieren. |
 | `3I` und Eingabetaste | Kurzadresse 3 ansprechen |
 | `#0123456789abcdefI` und Eingabetaste | Eine MAC direkt ansprechen |
 | `$` am leeren Prompt, ohne Enter | Letztes Messziel mit `T` stoppen. Nach `?S` betrifft das alle Knoten. |
-| `0T` oder `?T` mit Enter | Knoten 0 mit Bestätigung bzw. alle Knoten ohne Bestätigung stoppen |
+| `0T` oder `?T` mit Enter | Knoten 0 bzw. alle Knoten stoppen. Jeder bestätigt mit `T`. |
 | Leere Eingabe | Nichts senden |
 | Rücktaste | Letztes Zeichen löschen |
 | Tab | Bisherige Liste ersetzen und Scan starten |
@@ -92,7 +92,7 @@ Das Terminal wartet mindestens 16 ms ab beobachteter Busaktivität. Bei laufende
 
 ## Einstellungen und Aktoren
 
-Mit `od_term.exe 8 12` sind bei Werkseinstellungen auch die folgenden Beispiele möglich. Für die [User-Parameter](../../docus/opendomus_user_einstellungen_kommando_u.md) und den Demo-Kanal 3 gilt `U2`. Für `X` entscheidet die Anwendung je Befehl. Mit `od_term.exe 8 0` funktioniert `0XLED=1` ohne Prüffeld. Mit `od_term.exe 8 3` setzt `?XServo1=63` still den simulierten Servo 1. `0XServo1` liest ihn zurück.
+Mit `od_term.exe 8 12` sind bei Werkseinstellungen auch die folgenden Beispiele möglich. Für die [User-Parameter](../../docus/opendomus_user_einstellungen_kommando_u.md) und den Demo-Kanal 3 gilt `U2`. Bei Adresse 0 liefern `?U3,123` und `?U3` beide `>0U3,123`. Bei `?` oder mehrfach belegter Kurzadresse können Antworten kollidieren. Mit der Tabulatortaste die MACs ermitteln und die Werte einzeln per MAC prüfen. Für `X` entscheidet die Anwendung je Befehl über die Prüflänge. Mit `od_term.exe 8 0` funktioniert `0XLED=1` ohne Prüffeld. Mit `od_term.exe 8 3` setzt `?XServo1=63` den simulierten Servo 1. Knoten 0 bestätigt mit `>0XServo1=63`. `0XServo1` liest ihn zurück.
 
 | Eingabe | Verhalten |
 | --- | --- |

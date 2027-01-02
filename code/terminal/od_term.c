@@ -184,11 +184,13 @@ static void check_reply(const char *frame, const char *cmd, int bytes)
             size_t length = strcspn(frame + 1, "ABCDEFGHIJKLMNOPQRSTUVWXYZ");
             snprintf(job_address, sizeof job_address, "%.*s", (int)length, frame + 1);
         }
-        if (frame[1] == '?' && strchr("AK", *cmd))
-            reserved_until = clock_ms() + RESPONSE_MS;
-        if (*cmd == 'S' ||
-            (frame[1] == '?' && (strchr("AKQXT", *cmd) || (*cmd == 'U' && strchr(cmd, ',')))))
+        if (*cmd == 'S')
             return;
+        if (frame[1] == '?' && *cmd == 'A')
+        {
+            reserved_until = clock_ms() + RESPONSE_MS;
+            return;
+        }
         pending = *cmd;
         measurement_deadline = clock_ms() + 300 + ECHO_MS;
         announced = 0;

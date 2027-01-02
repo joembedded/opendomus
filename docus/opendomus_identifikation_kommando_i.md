@@ -15,7 +15,7 @@ Das Kommando kann ohne Parameter (`I`) oder mit einer nachgestellten Ziffer (`I0
 | **`I`** / **`I0`** | Gerätebeschreibung & Firmware | `<Beschreibung>,<Firmware-Version>` | definiert |
 | **`I1`** | OD-MAC und implementierte Protokollversion | `<MAC>,P<X>.<Y>` | definiert |
 | **`I2`** | Konfigurierte Security Levels | `<SecLevel1>,<SecLevel2>` | definiert |
-| **`I3` – `I9`** | Spezialparameter | – | reserviert, bei Einzelanfrage `E,2` |
+| **`I3` – `I9`** | Spezialparameter | – | reserviert, `E,2` |
 
 ### Kurzadresse des Knotens
 
@@ -132,4 +132,4 @@ Knoten 3 -> Master:   >3I2,3,12<CR>
 
 ### `I3` bis `I9` – Reservierte Spezialparameter
 
-Die Unterkommandos `I3` bis `I9` sind für zukünftige Erweiterungen (z. B. Kanalanzahl, Hardware-Revision, Versorgungsspannung oder Funktionsprofile) reserviert und derzeit noch unbelegt. Bei einer Einzelanfrage an Kurzadresse oder MAC ergeben die reservierten Indizes [`E,2`](protocol_contract.md#10-fehler). Andere Zusätze wie `I10` ergeben `E,12`. Bei einem Broadcast bleibt der Knoten in beiden Fällen stumm.
+Die Unterkommandos `I3` bis `I9` sind für zukünftige Erweiterungen (z. B. Kanalanzahl, Hardware-Revision, Versorgungsspannung oder Funktionsprofile) reserviert und derzeit noch unbelegt. Bei Kurzadresse, MAC und `?` ergeben die reservierten Indizes [`E,2`](protocol_contract.md#10-fehler). Andere Zusätze wie `I10` ergeben `E,12`.
